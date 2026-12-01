@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>恶魔左轮 · Devil's Revolver</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#e8dcc8;user-select:none}
+  canvas{display:block;transform-origin:50% 50%}
+  .ov{position:fixed;inset:0;pointer-events:none}
+  #vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%)}
+  #tvig{opacity:0;background:radial-gradient(ellipse at center,transparent 22%,rgba(0,0,0,.97) 78%)}
+  #drunkVig{opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(255,248,235,.55) 78%,rgba(255,252,245,.88) 100%);transition:opacity .6s}
+  #drunkBadge{position:absolute;top:72px;left:50%;transform:translateX(-50%);display:none;padding:5px 14px;background:rgba(255,245,225,.18);border:1px solid rgba(255,240,210,.6);color:#fff4dc;font-size:13px;letter-spacing:2px;text-shadow:0 0 8px rgba(255,255,255,.6)}
+  #flash{background:#ff1a00;opacity:0}
+  #white{background:#fff6e0;opacity:0}
+  #black{background:#000;opacity:0}
+  #blood{opacity:0;background:
+    radial-gradient(circle at 12% 20%,rgba(120,0,0,.9) 0,rgba(90,0,0,.6) 7%,transparent 14%),
+    radial-gradient(circle at 85% 30%,rgba(110,0,0,.85) 0,rgba(80,0,0,.5) 9%,transparent 16%),
+    radial-gradient(circle at 70% 85%,rgba(100,0,0,.9) 0,rgba(70,0,0,.5) 8%,transparent 15%),
+    radial-gradient(circle at 25% 80%,rgba(120,0,0,.8) 0,transparent 11%),
+    radial-gradient(circle at 50% 8%,rgba(90,0,0,.7) 0,transparent 9%),
+    radial-gradient(ellipse at center,transparent 40%,rgba(90,0,0,.75) 100%)}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .hp{position:absolute;top:18px;padding:10px 16px;background:rgba(10,6,4,.75);border:1px solid #5a3b22;min-width:145px}
+  .hp b{display:block;font-size:12px;color:#b08a5a;margin-bottom:4px;letter-spacing:2px}
+  .hp .c{font-size:26px;color:#f3c55a;text-shadow:0 0 10px rgba(255,180,40,.6);font-weight:bold}
+  .hp .c::before{content:"◉ ";font-size:18px;color:#d23a2a}
+  .hp .gstat{display:none;font-size:12px;color:#e08a60;margin-top:4px;letter-spacing:1px}
+  .hp .d{position:absolute;top:44px;font-size:18px;font-weight:bold;opacity:0;transition:all 1.2s}
+  .hp.active{border-color:#ffb347;box-shadow:0 0 14px rgba(255,170,60,.5)}
+  #hp0{left:18px} #hp1{right:18px;text-align:right}
+  #hp0 .d{right:-52px} #hp1 .d{left:-52px}
+  #info{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:14px;color:#c9a777;background:rgba(10,6,4,.7);padding:6px 18px;border:1px solid #4a301a;display:none;white-space:nowrap}
+  #msg{position:absolute;top:62%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold;letter-spacing:4px;text-shadow:0 0 14px #000,0 0 5px #000;text-align:center;white-space:nowrap;transition:opacity .4s}
+  #msg small{display:block;font-size:15px;font-weight:normal;color:#e0c090;margin-top:6px;letter-spacing:2px}
+  .panel{position:absolute;pointer-events:auto;display:none;background:rgba(12,8,5,.86);border:1px solid #6b4526;padding:14px 18px;text-align:center}
+  .panel .t{font-size:13px;color:#b08a5a;margin-bottom:10px;letter-spacing:1px;line-height:1.6}
+  #loadPanel{right:24px;top:34%;width:235px}
+  #loadPanel #chBtns{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}
+  #turnPanel{right:24px;top:30%;width:255px}
+  #turnPanel button{width:205px}
+  #cardPanel{right:24px;top:28%;width:260px}
+  #cardPanel button{width:210px}
+  #cardInfo{font-size:13px;color:#e6cda0;line-height:1.8;margin:6px 0 10px;border-top:1px solid #3a2616;border-bottom:1px solid #3a2616;padding:6px 0}
+  #odds{font-size:12px;color:#c9a777;line-height:1.8;margin:6px 0;border-top:1px solid #3a2616;border-bottom:1px solid #3a2616;padding:4px 0}
+  button{font-family:inherit;background:#2a1a0e;color:#f0e0c0;border:1px solid #8a5a30;padding:9px 16px;margin:3px;font-size:14px;cursor:pointer;letter-spacing:2px}
+  button:hover{background:#4a2c14;border-color:#ffb347}
+  button.on{background:#7a2a14;border-color:#ff7a3a}
+  button.danger{background:#4a1210;border-color:#c93a28}
+  button.danger:hover{background:#6e1a16;border-color:#ff5a3a}
+  button:disabled{opacity:.35;cursor:default}
+  .ch{width:44px;height:44px;border-radius:50%;padding:0;font-size:13px}
+  .ch.full{background:radial-gradient(circle,#e8c060 30%,#8a6420 70%);color:#2a1a0e;font-weight:bold}
+  #menuBtn{position:absolute;bottom:10px;left:14px;pointer-events:auto;display:none;padding:5px 12px;font-size:12px;opacity:.75}
+  #menuBtn:hover{opacity:1}
+  #inspectBtn{position:absolute;bottom:10px;left:118px;pointer-events:auto;display:none;padding:5px 12px;font-size:12px;opacity:.8}
+  #inspectBtn:hover{opacity:1}
+  #inspectPanel{bottom:22px;left:50%;transform:translateX(-50%);width:auto;max-width:92vw;white-space:nowrap}
+  #inspectPanel button{font-size:13px;padding:7px 12px;margin:2px}
+  #menu,#over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.74);pointer-events:auto}
+  #menu h1,#over h1{font-size:52px;letter-spacing:12px;color:#d9381e;text-shadow:0 0 24px #900,0 0 4px #000;margin-bottom:6px}
+  #menu h2{font-size:14px;color:#9a7a55;letter-spacing:5px;margin-bottom:26px;font-weight:normal}
+  .mgrid{display:grid;grid-template-columns:repeat(2,250px);gap:10px}
+  #menu .mgrid button,#over button{width:100%;font-size:16px;padding:12px 10px;margin:0}
+  #over button{width:240px;margin:6px}
+  .rules{margin-top:20px;max-width:620px;font-size:13px;line-height:1.85;color:#a08665;text-align:left;background:rgba(20,12,6,.68);padding:13px 18px;border:1px solid #3a2616}
+  #over{display:none}
+  #keys{position:absolute;left:18px;top:50%;transform:translateY(-50%);background:rgba(10,6,4,.68);border:1px solid #4a301a;padding:10px 13px;font-size:12px;line-height:2;color:#b89c78;letter-spacing:1px}
+  #keys b{display:inline-block;min-width:34px;text-align:center;color:#f3c55a;background:rgba(60,36,16,.8);border:1px solid #7a5028;border-radius:3px;padding:0 5px;margin-right:6px;font-size:11px;line-height:1.6}
+  #hoverTip{position:fixed;pointer-events:none;display:none;background:rgba(12,7,4,.9);border:1px solid #d99b44;color:#ffe6b0;padding:4px 10px;font-size:12px;letter-spacing:1px;border-radius:3px;z-index:20;white-space:nowrap}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="ov" id="vignette"></div>
+<div class="ov" id="tvig"></div>
+<div class="ov" id="drunkVig"></div>
+<div class="ov" id="blood"></div>
+<div class="ov" id="flash"></div>
+<div class="ov" id="white"></div>
+<div class="ov" id="black"></div>
+<div id="hud">
+  <div class="hp" id="hp0"><b id="n0">你</b><span class="c" id="c0">100</span><div class="gstat" id="g0"></div><span class="d" id="d0"></span></div>
+  <div class="hp" id="hp1"><b id="n1">恶魔</b><span class="c" id="c1">100</span><div class="gstat" id="g1"></div><span class="d" id="d1"></span></div>
+  <div id="info"></div>
+  <div id="drunkBadge">醉酒状态 · 无视恐惧（秒开枪）</div>
+  <div id="msg"></div>
+  <div class="panel" id="loadPanel">
+    <div class="t" id="loadTitle">装填弹巢</div>
+    <div id="chBtns"></div>
+    <div style="margin-top:8px"><button id="spinBtn">转动弹巢并合上 ⟳</button></div>
+  </div>
+  <div class="panel" id="turnPanel">
+    <div class="t" id="turnTitle">你的回合</div>
+    <div id="targetHint" style="font-size:12px;color:#e0b878;margin-bottom:6px">点击桌上铭牌或按 A/D 切换目标</div>
+    <div id="odds"></div>
+    <button id="cockBtn">扳下击锤 [R]</button><button id="fireBtn">扣动扳机 [空格]</button>
+  </div>
+  <div class="panel" id="cardPanel">
+    <div class="t" id="cardTitle">牌局</div>
+    <div id="cardInfo"></div>
+    <div id="cardBtns"></div>
+  </div>
+  <div class="panel" id="inspectPanel">
+    <div class="t" id="inspectTitle">左轮检视模式 · 鼠标左键拖拽 360° 旋转 · 滚轮缩放</div>
+    <div>
+      <button id="iSkin">当前：玩家枪</button>
+      <button id="iModel">切换模型：雕花1851</button>
+      <button id="iFlip">翻转朝向</button>
+      <button id="iGlb">导入其他 .glb</button>
+    </div>
+    <div style="margin-top:4px">
+      <button id="iCyl">翻出/合上弹巢</button>
+      <button id="iAmmo">示范装弹/清空</button>
+      <button id="iSpin">转动弹巢</button>
+      <button id="iFire">扳下击锤</button>
+      <button id="iExit" class="danger">退出检视 [F/Esc]</button>
+    </div>
+    <input type="file" id="glbInput" accept=".glb,.gltf" style="display:none">
+  </div>
+  <button id="menuBtn">返回主菜单</button>
+  <button id="inspectBtn">检视左轮 [F]</button>
+  <div id="keys">
+    <div><b>A</b>瞄准自己</div>
+    <div><b>D</b>瞄准对手</div>
+    <div><b>R</b>扳下击锤</div>
+    <div><b>空格</b>扣动扳机</div>
+    <div><b>F</b>检视左轮</div>
+    <div style="margin-top:4px;font-size:11px;color:#8a7255;border-top:1px solid #3a2616;padding-top:4px">也可直接点击枪上<br>击锤 / 扳机触发</div>
+  </div>
+  <div id="hoverTip"></div>
+</div>
+
+<div id="menu">
+  <h1>恶魔左轮</h1>
+  <h2>DEVIL'S REVOLVER · 左轮 · 21点 · 德州扑克</h2>
+  <div class="mgrid">
+    <button id="mAI">经典恶魔左轮（人机）</button>
+    <button id="mPvP">经典恶魔左轮（双人）</button>
+    <button id="mBJ" class="danger">21点 · 死神局</button>
+    <button id="mHoldem" class="danger">德州扑克 · 死神局</button>
+    <button id="mInspect" style="grid-column:1 / span 2">检视左轮手枪（360° / 导入 .glb 预览）</button>
+  </div>
+  <div class="rules">
+    <b style="color:#d9a066">经典左轮</b>：双方各 100 筹码，轮流装 1~5 发子弹。对自己开空膛按风险赢取筹码（如 1/6 为 +12）并继续行动；打对手空膛赔对手 10；中实弹赔 40。<br>
+    <b style="color:#ff7a5a">21点 / 德州扑克 · 死神局</b>：桌面上<b>每人各有一把六发左轮</b>（各装 1 发实弹，位置未知）。每局牌的<b>输家</b>（含爆牌/弃牌）必须拿起<b>自己的枪对准自己</b>，亲手扳击锤、扣扳机（只能打自己）！空膛则保留剩余弹膛进入下一局（1/6 → 1/5 → …），中弹即出局。
+  </div>
+  <div style="margin-top:12px;font-size:11px;color:#72604b;letter-spacing:1px">3D Assets (CC-BY via Sketchfab): The Dealer by VibaPop · Revolver Navy Colt 1851 · Colt Revolver by 3Dmodelsmith</div>
+</div>
+<div id="over"><h1 id="overT">游戏结束</h1><div id="overS" style="font-size:18px;margin-bottom:24px;color:#c9a777"></div><button id="again">再来一局</button><button id="toMenu">返回主菜单</button></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createRevolver } from './revolver.js';
+import { CardTable } from './cards.js';
+import { createDeck, bjScore, evalHoldem } from './poker.js';
+
+// ================= renderer / scene =================
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.prepend(renderer.domElement);
+const cv = renderer.domElement;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050403);
+scene.fog = new THREE.FogExp2(0x050403, 0.21);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const BASE_FOV=64;
+const camera = new THREE.PerspectiveCamera(BASE_FOV, innerWidth/innerHeight, 0.02, 50);
+const CAM_POS = new THREE.Vector3(0,1.68,1.72);
+const CAM_LOOK = new THREE.Vector3(0,1.22,-0.45);
+camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+// ================= textures =================
+function canvasTex(w,h,draw,rx=1,ry=rx){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const feltTex = canvasTex(256,256,(g,w,h)=>{g.fillStyle='#0f3a24';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=Math.random()*30-15;g.fillStyle=`rgba(${20+v},${70+v},${45+v},.5)`;g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);}},4);
+const woodTex = canvasTex(512,128,(g,w,h)=>{g.fillStyle='#4a2410';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.strokeStyle=`rgba(${20+Math.random()*40},${8+Math.random()*15},0,${.3+Math.random()*.4})`;g.lineWidth=1+Math.random()*2;g.beginPath();let y=Math.random()*h;g.moveTo(0,y);for(let x=0;x<=w;x+=16){y+=Math.random()*4-2;g.lineTo(x,y);}g.stroke();}});
+const gripTex = canvasTex(512,512,(g,w,h)=>{g.fillStyle='#5b2c12';g.fillRect(0,0,w,h);
+  for(let i=0;i<80;i++){g.strokeStyle=`rgba(25,8,0,${.2+Math.random()*.5})`;g.lineWidth=.5+Math.random()*2;g.beginPath();let x=Math.random()*w;g.moveTo(x,0);for(let y=0;y<=h;y+=10){x+=Math.random()*4-2;g.lineTo(x,y);}g.stroke();}
+  g.save();g.beginPath();g.rect(w*.18,h*.15,w*.64,h*.7);g.clip();g.strokeStyle='rgba(20,6,0,.75)';g.lineWidth=2;
+  for(let i=-h;i<w+h;i+=9){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}g.restore();
+  g.strokeStyle='rgba(15,4,0,.9)';g.lineWidth=4;g.strokeRect(w*.18,h*.15,w*.64,h*.7);},10);
+const softTex = canvasTex(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
+softTex.repeat.set(1,1);
+
+// ================= room =================
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20,20), new THREE.MeshStandardMaterial({color:0x1a1210,roughness:.9}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const TABLE_Y=1.02;
+const felt = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.06,1.8), new THREE.MeshStandardMaterial({map:feltTex,roughness:.95}));
+felt.position.y=0.99; felt.receiveShadow=true; scene.add(felt);
+const woodMat = new THREE.MeshStandardMaterial({map:woodTex,roughness:.45,metalness:.05});
+[[0,1.01,0.95,2.4,0.09,0.12],[0,1.01,-0.95,2.4,0.09,0.12],[1.15,1.01,0,0.12,0.09,1.8],[-1.15,1.01,0,0.12,0.09,1.8]].forEach(([x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),woodMat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);});
+const tbase = new THREE.Mesh(new THREE.BoxGeometry(2.3,0.14,1.9),woodMat); tbase.position.y=0.9; scene.add(tbase);
+[[1,.75],[-1,.75],[1,-.75],[-1,-.75]].forEach(([x,z])=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.1,.85,.1),woodMat);l.position.set(x,.42,z);l.castShadow=true;scene.add(l);});
+const ring = new THREE.Mesh(new THREE.RingGeometry(.32,.335,64), new THREE.MeshBasicMaterial({color:0xa08040,transparent:true,opacity:.45}));
+ring.rotation.x=-Math.PI/2; ring.position.y=1.021; scene.add(ring);
+
+// --- Sleek Diegetic On-Table Target Markings (only shown when ready to fire) ---
+function makePlaque(label, icon, posZ, targetVal) {
+  const g = new THREE.Group();
+  g.position.set(0, TABLE_Y + 0.0025, posZ);
+  const tex = canvasTex(512, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    // Subtle dark smoked-glass oval/chamfered plate flush with felt
+    ctx.fillStyle = 'rgba(12, 7, 4, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(10, 12, w - 20, h - 24, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(215, 165, 85, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(215, 165, 85, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(18, 20, w - 36, h - 40, 9);
+    ctx.stroke();
+    ctx.fillStyle = '#f5dfb2';
+    ctx.font = 'bold 44px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${icon}  ${label}`, w / 2, h / 2 + 1);
+  }, 1);
+  const topMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.105), topMat);
+  top.rotation.x = -Math.PI / 2;
+  g.add(top);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0, depthWrite: false });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.13), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = -0.001;
+  g.add(glow);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.04, 0.14), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.userData.targetBtn = targetVal;
+  g.add(hit);
+  g.visible = false;
+  scene.add(g);
+  return { group: g, topMat, glowMat, hit, targetVal, baseY: TABLE_Y + 0.0025 };
+}
+const tablePlaques = [
+  makePlaque('瞄准自己', '◎', 0.36, 0),
+  makePlaque('瞄准对手', '⌖', -0.24, 1)
+];
+
+// --- Dark casino room walls, wainscoting, sconces & table props ---
+{
+  const wallTex = canvasTex(256,256,(g,w,h)=>{
+    g.fillStyle='#1a0909';g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(90,26,22,.35)';g.lineWidth=2;
+    for(let x=0;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+    for(let y=0;y<h;y+=48){for(let x=0;x<w;x+=32){g.strokeStyle='rgba(120,45,30,.22)';g.beginPath();g.moveTo(x+16,y+6);g.lineTo(x+26,y+24);g.lineTo(x+16,y+42);g.lineTo(x+6,y+24);g.closePath();g.stroke();}}
+  },6,3);
+  const wallMat = new THREE.MeshStandardMaterial({map:wallTex,roughness:.92});
+  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12,6), wallMat);
+  backWall.position.set(0,3,-2.65); backWall.receiveShadow=true; scene.add(backWall);
+  // Side walls for wider peripheral view
+  [-3.8, 3.8].forEach(sx => {
+    const sw = new THREE.Mesh(new THREE.PlaneGeometry(10,6), wallMat);
+    sw.position.set(sx, 3, 0); sw.rotation.y = sx < 0 ? Math.PI/2 : -Math.PI/2; scene.add(sw);
+    const swWain = new THREE.Mesh(new THREE.BoxGeometry(.08,1.25,10), woodMat);
+    swWain.position.set(sx + (sx<0?.04:-.04), .62, 0); scene.add(swWain);
+  });
+  // Dark wood wainscoting & rail along back wall
+  const wainscot = new THREE.Mesh(new THREE.BoxGeometry(12,1.25,.08), woodMat);
+  wainscot.position.set(0,.62,-2.61); scene.add(wainscot);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(12,.07,.12), woodMat);
+  rail.position.set(0,1.26,-2.59); scene.add(rail);
+  // Two flickering brass wall sconces flanking the dealer
+  const brassM = new THREE.MeshStandardMaterial({color:0x9c7838,metalness:.9,roughness:.3});
+  const sconceLights = [];
+  [-1.35, 1.35].forEach(sx => {
+    const sc = new THREE.Group(); sc.position.set(sx, 2.2, -2.56); scene.add(sc);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(.08,.06,.03,16), brassM); plate.rotation.x=Math.PI/2; sc.add(plate);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.18,10), brassM); arm.rotation.x=Math.PI/2; arm.position.z=.09; sc.add(arm);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(.055,.035,.04,16), brassM); cup.position.set(0,.03,.17); sc.add(cup);
+    const candle = new THREE.Mesh(new THREE.CylinderGeometry(.024,.026,.14,14), new THREE.MeshStandardMaterial({color:0xd8ccb0,roughness:.85})); candle.position.set(0,.11,.17); sc.add(candle);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(.016,.05,10), new THREE.MeshBasicMaterial({color:0xffb84a})); flame.position.set(0,.205,.17); sc.add(flame);
+    const pl = new THREE.PointLight(0xff8c3a, 3.2, 4.2, 1.8); pl.position.set(0,.24,.22); sc.add(pl);
+    sconceLights.push({ pl, flame, phase: sx });
+  });
+  window._sconces = sconceLights;
+
+  // Table corner props: whiskey bottle + glass (far-right corner) & brass ashtray + cigarette (far-left corner)
+  const bottleG = new THREE.Group(); bottleG.position.set(.92, TABLE_Y, -.68); scene.add(bottleG);
+  const glassM = new THREE.MeshStandardMaterial({color:0x3a1c08,roughness:.15,metalness:.1,transparent:true,opacity:.82});
+  const bBody = new THREE.Mesh(new THREE.CylinderGeometry(.044,.046,.18,24), glassM); bBody.position.y=.09; bBody.castShadow=true; bottleG.add(bBody);
+  const bNeck = new THREE.Mesh(new THREE.CylinderGeometry(.016,.024,.08,16), glassM); bNeck.position.y=.22; bottleG.add(bNeck);
+  const bCork = new THREE.Mesh(new THREE.CylinderGeometry(.017,.015,.025,12), new THREE.MeshStandardMaterial({color:0x7a5533,roughness:.9})); bCork.position.y=.265; bottleG.add(bCork);
+  const bLbl = new THREE.Mesh(new THREE.CylinderGeometry(.0455,.0455,.075,24,1,true,-1.1,2.2), new THREE.MeshStandardMaterial({color:0xc9b48a,roughness:.8})); bLbl.position.y=.1; bottleG.add(bLbl);
+  const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(.032,.028,.075,20,1,true), new THREE.MeshStandardMaterial({color:0xddd8cc,roughness:.1,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+  tumbler.position.set(.8, TABLE_Y+.038, -.58); scene.add(tumbler);
+  const liquor = new THREE.Mesh(new THREE.CylinderGeometry(.029,.026,.032,20), new THREE.MeshStandardMaterial({color:0x8a3a08,roughness:.2,transparent:true,opacity:.85}));
+  liquor.position.set(.8, TABLE_Y+.018, -.58); scene.add(liquor);
+
+  // Brass ashtray & glowing cigarette on near-left corner
+  const ashG = new THREE.Group(); ashG.position.set(-.92, TABLE_Y, -.65); scene.add(ashG);
+  const ashBase = new THREE.Mesh(new THREE.CylinderGeometry(.065,.072,.022,24), brassM); ashBase.position.y=.011; ashBase.castShadow=true; ashG.add(ashBase);
+  const ashIn = new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.016,20), new THREE.MeshStandardMaterial({color:0x1b1918,roughness:1})); ashIn.position.y=.015; ashG.add(ashIn);
+  const cig = new THREE.Mesh(new THREE.CylinderGeometry(.0045,.0045,.075,10), new THREE.MeshStandardMaterial({color:0xe8e2d5,roughness:.9}));
+  cig.rotation.z=Math.PI/2; cig.rotation.y=.5; cig.position.set(.02,.026,.01); ashG.add(cig);
+  const ember = new THREE.Mesh(new THREE.SphereGeometry(.0052,8,6), new THREE.MeshBasicMaterial({color:0xff4a10}));
+  ember.position.set(-.014,.026,.028); ashG.add(ember);
+}
+
+// --- Player's Interactive Smoke (Pack -> Mouth -> Lighter -> Auto-puff every 5-6s) & Whiskey Chug ---
+const pProps = {
+  hits: [],
+  cigState: 'none', // 'none' | 'inMouth' | 'lit' | 'busy'
+  cigLife: 0, cigMax: 30, autoPuffT: 5.5,
+  lighterOpen: 0, lighterBusy: false,
+  drinkBusy: false, drinkTilt: 0, drinkLevel: 1, drinkTimes: [], drunkT: 0, smokeCd: 0
+};
+{
+  const brassM = new THREE.MeshStandardMaterial({ color: 0xb88e42, metalness: 0.9, roughness: 0.25 });
+  // 1) Cigarette Pack (near-left)
+  const packTex = canvasTex(128, 192, (g, w, h) => {
+    g.fillStyle = '#5a0e10'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d4a84e'; g.fillRect(0, 0, w, 34);
+    g.strokeStyle = '#d4a84e'; g.lineWidth = 4; g.strokeRect(8, 42, w - 16, h - 50);
+    g.fillStyle = '#f5e4bc'; g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center';
+    g.fillText('DEVIL', w / 2, 102); g.font = '14px serif'; g.fillText('GOLD', w / 2, 128);
+  }, 1);
+  const packPos = new THREE.Vector3(-0.62, TABLE_Y + 0.013, 0.68);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.026, 0.125), new THREE.MeshStandardMaterial({ map: packTex, roughness: 0.6 }));
+  pack.position.copy(packPos); pack.rotation.y = 0.28; pack.castShadow = pack.receiveShadow = true;
+  scene.add(pack);
+  const packHit = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.16), new THREE.MeshBasicMaterial({ visible: false }));
+  packHit.position.copy(packPos); packHit.userData.propAction = 'takeCig'; packHit.userData.tip = '从烟盒拿出一根烟叼在嘴里';
+  scene.add(packHit); pProps.hits.push(packHit);
+  pProps.packPos = packPos;
+
+  // 2) Flip-top Brass Lighter next to pack (flies up to light cigarette in mouth!)
+  const lighterRest = new THREE.Vector3(-0.48, TABLE_Y + 0.03, 0.72);
+  const lighterG = new THREE.Group(); lighterG.position.copy(lighterRest); lighterG.rotation.y = -0.35; scene.add(lighterG);
+  const lBody = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.055, 0.018), brassM); lBody.castShadow = true; lighterG.add(lBody);
+  const lLidP = new THREE.Group(); lLidP.position.set(-0.021, 0.027, 0); lighterG.add(lLidP);
+  const lLid = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.02, 0.018), brassM); lLid.position.set(0.021, 0.01, 0); lLidP.add(lLid);
+  const lFlame = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.036, 10), new THREE.MeshBasicMaterial({ color: 0xffb838, transparent: true, opacity: 0 }));
+  lFlame.position.set(0, 0.046, 0); lighterG.add(lFlame);
+  const lLight = new THREE.PointLight(0xff9a30, 0, 1.4); lLight.position.set(0, 0.06, 0); lighterG.add(lLight);
+  const lHit = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.10, 0.08), new THREE.MeshBasicMaterial({ visible: false }));
+  lHit.position.copy(lighterRest); lHit.userData.propAction = 'lightCig'; lHit.userData.tip = '打火机 · 点燃嘴里的烟';
+  scene.add(lHit); pProps.hits.push(lHit);
+  pProps.lighterG = lighterG; pProps.lighterRest = lighterRest; pProps.lLidP = lLidP; pProps.lFlame = lFlame; pProps.lLight = lLight;
+
+  // 3) Player Ashtray + First-Person Cigarette (from pack -> mouth -> flicked to ashtray)
+  const ashPos = new THREE.Vector3(-0.34, TABLE_Y + 0.02, 0.66);
+  const pAsh = new THREE.Group(); pAsh.position.set(ashPos.x, TABLE_Y, ashPos.z); scene.add(pAsh);
+  const paBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.02, 24), brassM); paBase.position.y = 0.01; paBase.castShadow = true; pAsh.add(paBase);
+  const paIn = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.015, 20), new THREE.MeshStandardMaterial({ color: 0x181615, roughness: 1 })); paIn.position.y = 0.014; pAsh.add(paIn);
+
+  const cigG = new THREE.Group(); cigG.visible = false; scene.add(cigG);
+  const cFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.0046, 0.0046, 0.024, 10), new THREE.MeshStandardMaterial({ color: 0xc87d32, roughness: 0.85 }));
+  cFilter.rotation.z = Math.PI / 2; cFilter.position.x = -0.012; cigG.add(cFilter);
+  const cShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.075, 10), new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.9 }));
+  cShaft.rotation.z = Math.PI / 2; cShaft.position.x = 0.0375; cigG.add(cShaft);
+  const cEmber = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4a10 }));
+  cEmber.position.x = 0.075; cEmber.visible = false; cigG.add(cEmber);
+  const cLight = new THREE.PointLight(0xff5010, 0, 0.5); cEmber.add(cLight);
+  pProps.ashPos = ashPos; pProps.cigG = cigG; pProps.cShaft = cShaft; pProps.cEmber = cEmber; pProps.cLight = cLight;
+
+  // 4) Player Whiskey Bottle (clickable to pour!) + Interactive Glass (lifts to mouth & chugs with head tilt!)
+  const botRest = new THREE.Vector3(0.68, TABLE_Y, 0.56);
+  const pBot = new THREE.Group(); pBot.position.copy(botRest); scene.add(pBot);
+  const pGlassM = new THREE.MeshStandardMaterial({ color: 0x3a1c08, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.82 });
+  const pbB = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.16, 20), pGlassM); pbB.position.y = 0.08; pbB.castShadow = true; pBot.add(pbB);
+  const pbN = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.022, 0.07, 14), pGlassM); pbN.position.y = 0.195; pBot.add(pbN);
+  const pbC = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.022, 10), new THREE.MeshStandardMaterial({ color: 0x7a5533, roughness: 0.9 })); pbC.position.y = 0.235; pBot.add(pbC);
+  const botHit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
+  botHit.position.set(botRest.x, TABLE_Y + 0.13, botRest.z); botHit.userData.propAction = 'pour'; botHit.userData.tip = '威士忌酒瓶 · 倒满酒杯';
+  scene.add(botHit); pProps.hits.push(botHit);
+
+  // Pouring liquid stream (unit height 1 so scale.y sets exact length from bottle mouth to glass)
+  const pStream = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.005, 1, 10), new THREE.MeshStandardMaterial({ color: 0xc25810, roughness: 0.1, transparent: true, opacity: 0.88 }));
+  pStream.visible = false; scene.add(pStream);
+
+  const cupRest = new THREE.Vector3(0.52, TABLE_Y, 0.66);
+  const pCupG = new THREE.Group(); pCupG.position.copy(cupRest); scene.add(pCupG);
+  const pCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.031, 0.082, 22, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.08, transparent: true, opacity: 0.36, side: THREE.DoubleSide }));
+  pCup.position.y = 0.041; pCupG.add(pCup);
+  const pCupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.01, 20), new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.1, transparent: true, opacity: 0.5 }));
+  pCupBase.position.y = 0.005; pCupG.add(pCupBase);
+  const pLiq = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.029, 0.052, 20), new THREE.MeshStandardMaterial({ color: 0x9c420a, roughness: 0.15, transparent: true, opacity: 0.86 }));
+  pLiq.position.y = 0.034; pCupG.add(pLiq);
+  const cupHit = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.11), new THREE.MeshBasicMaterial({ visible: false }));
+  cupHit.position.set(cupRest.x, TABLE_Y + 0.05, cupRest.z); cupHit.userData.propAction = 'drink'; cupHit.userData.tip = '酒杯 · 仰头一饮而尽（空杯后点酒瓶倒酒）';
+  scene.add(cupHit); pProps.hits.push(cupHit);
+  pProps.pBot = pBot; pProps.botRest = botRest; pProps.pbC = pbC; pProps.pStream = pStream;
+  pProps.pCupG = pCupG; pProps.cupRest = cupRest; pProps.pLiq = pLiq;
+}
+
+const lamp = new THREE.Group(); lamp.position.set(0,2.55,0); scene.add(lamp);
+lamp.add(new THREE.Mesh(new THREE.ConeGeometry(.32,.22,40,1,true), new THREE.MeshStandardMaterial({color:0x2a3a2a,metalness:.6,roughness:.4,side:THREE.DoubleSide})));
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(.05,16,16), new THREE.MeshBasicMaterial({color:0xffe0a0})); bulb.position.y=-.08; lamp.add(bulb);
+const cord = new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,2), new THREE.MeshStandardMaterial({color:0x111})); cord.position.y=1.1; lamp.add(cord);
+const spot = new THREE.SpotLight(0xffd59a, 42, 6, 0.78, 0.5, 1.6);
+spot.position.set(0,2.45,0); spot.target.position.set(0,1,0);
+spot.castShadow=true; spot.shadow.mapSize.set(2048,2048); spot.shadow.bias=-0.0004; spot.shadow.radius=4;
+scene.add(spot,spot.target);
+scene.add(new THREE.HemisphereLight(0x342b22,0x050505,0.65));
+const rim = new THREE.PointLight(0xff2a10, 3, 5); rim.position.set(0,2.2,-2.6); scene.add(rim);
+
+// ================= dealer =================
+const dealer = new THREE.Group(); dealer.position.set(0,0,-1.45); scene.add(dealer);
+const body = new THREE.Group(); body.position.y=.85; dealer.add(body);
+const B = new THREE.Group(); B.position.y=-.85; body.add(B);
+const suit = new THREE.MeshStandardMaterial({color:0x121218,roughness:.65});
+const skin = new THREE.MeshStandardMaterial({color:0xcfc3b4,roughness:.5});
+const sock = new THREE.MeshStandardMaterial({color:0x050000,roughness:1});
+const tieM = new THREE.MeshStandardMaterial({color:0x6a0a0a,roughness:.45});
+const shirt = new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:.8});
+function add(parent,geo,mat,x,y,z,o={}){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(o.s)m.scale.set(...o.s);if(o.r)m.rotation.set(...o.r);m.castShadow=true;parent.add(m);return m;}
+add(B,new THREE.CylinderGeometry(.29,.38,.95,32),suit,0,1.28,0);
+add(B,new THREE.SphereGeometry(.42,32,16),suit,0,1.68,0,{s:[1.12,.45,.72]});
+[-1,1].forEach(s=>add(B,new THREE.SphereGeometry(.13,16,12),suit,s*.38,1.7,0,{s:[1,.8,1]}));
+add(B,new THREE.ConeGeometry(.12,.38,3),shirt,0,1.58,.33,{r:[0,0,Math.PI],s:[1,1,.15]});
+add(B,new THREE.ConeGeometry(.035,.3,4),tieM,0,1.56,.355,{r:[0,0,Math.PI],s:[1,1,.3]});
+add(B,new THREE.SphereGeometry(.025,10,8),tieM,0,1.72,.33);
+[-1,1].forEach(s=>{add(B,new THREE.BoxGeometry(.09,.38,.02),new THREE.MeshStandardMaterial({color:0x07070a,roughness:.35}),s*.1,1.56,.32,{r:[-.15,0,s*.28]});
+  add(B,new THREE.ConeGeometry(.03,.07,3),shirt,s*.045,1.76,.3,{r:[0,0,Math.PI+s*.5]});});
+for(let i=0;i<3;i++)add(B,new THREE.SphereGeometry(.012,8,6),new THREE.MeshStandardMaterial({color:0x8a7040,metalness:1,roughness:.3}),.06,1.32-i*.11,.36);
+add(B,new THREE.SphereGeometry(.022,10,8),new THREE.MeshStandardMaterial({color:0x9a0010,emissive:0x300000}),-.2,1.64,.3);
+add(B,new THREE.CylinderGeometry(.06,.075,.14,16),skin,0,1.8,0);
+add(B,new THREE.CylinderGeometry(.085,.1,.06,16),shirt,0,1.76,0);
+const headG = new THREE.Group(); headG.position.set(0,1.96,.02); headG.rotation.order='YXZ'; B.add(headG);
+add(headG,new THREE.SphereGeometry(.2,48,36),skin,0,0,0,{s:[.92,1.2,1]});
+add(headG,new THREE.SphereGeometry(.12,24,16),skin,0,-.12,.06,{s:[.9,.75,.9]});
+add(headG,new THREE.SphereGeometry(.17,24,12,0,Math.PI*2,0,Math.PI/2),skin,0,.085,.06,{s:[1.05,.35,.75]});
+const eyes=[];
+[-1,1].forEach(s=>{
+  add(headG,new THREE.SphereGeometry(.052,20,16),sock,s*.075,.035,.16,{s:[1,.85,.6]});
+  const e=add(headG,new THREE.SphereGeometry(.018,14,12),new THREE.MeshBasicMaterial({color:0xffe6a0}),s*.075,.035,.19);eyes.push(e);
+  add(headG,new THREE.SphereGeometry(.05,14,10),skin,s*.11,-.03,.12,{s:[1,.7,.8]});
+  add(headG,new THREE.SphereGeometry(.03,10,8),sock,s*.085,-.075,.135,{s:[1,.6,.4]});
+  add(headG,new THREE.SphereGeometry(.045,12,10),skin,s*.185,.03,0,{s:[.3,1.4,.8],r:[0,0,-s*.35]});
+  add(headG,new THREE.ConeGeometry(.02,.06,8),skin,s*.2,.1,-.01,{r:[0,0,-s*.5]});
+});
+add(headG,new THREE.ConeGeometry(.022,.085,10),skin,0,-.005,.21,{r:[Math.PI/2+.35,0,0]});
+add(headG,new THREE.TorusGeometry(.105,.016,8,32,Math.PI*.85),sock,0,-.07,.13,{r:[0,0,Math.PI*1.075],s:[1,1,.4]});
+for(let i=0;i<11;i++){const a=Math.PI*1.17+i*(Math.PI*.66/10);const t=add(headG,new THREE.ConeGeometry(.008,.026+Math.random()*.01,4),new THREE.MeshStandardMaterial({color:0xe0d6b0,roughness:.4}),Math.cos(a)*.105,-.07+Math.sin(a)*.105+.016,.165);t.rotation.z=a+Math.PI/2+Math.PI;}
+const eyeLight=new THREE.PointLight(0xffd9a0,.3,.7);eyeLight.position.set(0,.04,.26);headG.add(eyeLight);
+const hatG=new THREE.Group();headG.add(hatG);
+const hatM=new THREE.MeshStandardMaterial({color:0x0a0a0c,roughness:.55});
+add(hatG,new THREE.CylinderGeometry(.27,.27,.015,48),hatM,0,.19,0);
+add(hatG,new THREE.CylinderGeometry(.16,.15,.27,48),hatM,0,.33,0);
+add(hatG,new THREE.CylinderGeometry(.153,.153,.045,48),tieM,0,.22,0);
+function limb(parent,a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,d.length(),6,12),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m;}
+[-1,1].forEach(s=>{const sh=new THREE.Vector3(s*.4,1.66,0),el=new THREE.Vector3(s*.5,1.25,.3),ha=new THREE.Vector3(s*.38,1.07,.62);
+  limb(B,sh,el,.075,suit);limb(B,el,ha,.062,suit);
+  add(B,new THREE.CylinderGeometry(.068,.068,.04,16),shirt,s*.39,1.09,.57,{r:[1.3,0,0]});
+  add(B,new THREE.SphereGeometry(.065,16,12),skin,s*.38,1.06,.66,{s:[1,.5,1.2]});
+  for(let f=0;f<4;f++){const a=new THREE.Vector3(s*.38+(f-1.5)*.028,1.06,.71),m=new THREE.Vector3(s*.38+(f-1.5)*.038,1.05,.8+(f===1||f===2?.015:0)),b=new THREE.Vector3(s*.38+(f-1.5)*.042,1.032,.87+(f===1||f===2?.02:0));
+    limb(B,a,m,.0105,skin);limb(B,m,b,.009,skin);add(B,new THREE.SphereGeometry(.012,8,6),skin,m.x,m.y+.002,m.z);
+    add(B,new THREE.ConeGeometry(.007,.02,6),new THREE.MeshStandardMaterial({color:0x2a2018}),b.x,b.y,b.z+.012,{r:[Math.PI/2,0,0]});}
+  limb(B,new THREE.Vector3(s*.33,1.06,.64),new THREE.Vector3(s*.28,1.04,.73),.012,skin);});
+const DEALER_HEAD = new THREE.Vector3(0,1.96,-1.43);
+
+// ================= chips =================
+function chipMats(col){
+  const side=canvasTex(128,16,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.fillStyle='#f4ead0';for(let i=0;i<8;i++)g.fillRect(i*16+4,0,7,h);});side.repeat.set(1,1);
+  const top=canvasTex(64,64,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='#f4ead0';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.arc(32,32,27,0,7);g.stroke();g.setLineDash([]);g.lineWidth=1.5;g.beginPath();g.arc(32,32,16,0,7);g.stroke();g.fillStyle='#f4ead0';g.font='bold 14px serif';g.textAlign='center';g.fillText('♠',32,37);});top.repeat.set(1,1);
+  const s=new THREE.MeshStandardMaterial({map:side,roughness:.45}),t=new THREE.MeshStandardMaterial({map:top,roughness:.4});return [s,t,t];}
+const CHIP_M=[chipMats('#9a1414'),chipMats('#141414'),chipMats('#1a3c8a')];
+const CHIP_H=.0075,chipGeo=new THREE.CylinderGeometry(.034,.034,CHIP_H,32);
+const CHIP_BASE=[new THREE.Vector3(.76,TABLE_Y,.14),new THREE.Vector3(-.66,TABLE_Y,-.52)];
+const chipGroups=[new THREE.Group(),new THREE.Group()];chipGroups.forEach(g=>scene.add(g));
+function stackSlot(p,i){const st=Math.floor(i/10),row=Math.floor(st/3),col=st%3;return new THREE.Vector3(CHIP_BASE[p].x+(col-1)*.075*(p?-1:1),TABLE_Y+CHIP_H*(i%10+.5),CHIP_BASE[p].z+row*.075*(p?-1:1));}
+function buildStacks(p){const g=chipGroups[p];while(g.children.length)g.remove(g.children[0]);const n=Math.min(60,Math.ceil(S.chips[p]/5));
+  for(let i=0;i<n;i++){const m=new THREE.Mesh(chipGeo,CHIP_M[Math.floor(i/10)%3]);m.position.copy(stackSlot(p,i));m.rotation.y=Math.random()*6;m.castShadow=m.receiveShadow=true;g.add(m);}}
+
+// ================= dual revolvers & cards =================
+const gunMats={
+  metal:new THREE.MeshStandardMaterial({color:0x1a1e27,metalness:1,roughness:.24,envMapIntensity:1.7}),
+  metalL:new THREE.MeshStandardMaterial({color:0x767980,metalness:1,roughness:.2,envMapIntensity:1.7}),
+  gripMat:new THREE.MeshStandardMaterial({map:gripTex,roughness:.48,metalness:0}),
+  blackM:new THREE.MeshBasicMaterial({color:0x020202}),
+  lead:new THREE.MeshStandardMaterial({color:0x7a7a80,metalness:.6,roughness:.5})
+};
+const guns=[createRevolver(gunMats,0xc9a24a), createRevolver(gunMats,0x9e3226)];
+guns.forEach(g=>scene.add(g.root));
+guns[1].root.visible=false;
+const flashLight=new THREE.PointLight(0xffaa44,0,6);scene.add(flashLight);
+
+const cardTable = new CardTable(scene, TABLE_Y);
+
+// ================= particles =================
+const smokeMat=()=>new THREE.SpriteMaterial({map:softTex,color:0x9a948c,transparent:true,opacity:0,depthWrite:false});
+const smokes=[];for(let i=0;i<40;i++){const s=new THREE.Sprite(smokeMat());s.visible=false;scene.add(s);smokes.push({s,v:new THREE.Vector3(),life:0,max:1});}
+function puff(pos,dir,n=16){let k=0;for(const p of smokes){if(p.life>0)continue;p.s.position.copy(pos).addScaledVector(dir,Math.random()*.1);
+  p.v.copy(dir).multiplyScalar(.3+Math.random()*.9).add(new THREE.Vector3((Math.random()-.5)*.25,.12+Math.random()*.2,(Math.random()-.5)*.25));
+  p.life=p.max=1.6+Math.random()*1.6;p.s.visible=true;p.s.scale.setScalar(.04);if(++k>=n)break;}}
+const bloodMat=new THREE.MeshBasicMaterial({color:0x5a0000});
+const drops=[];for(let i=0;i<90;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.004+Math.random()*.006,6,5),bloodMat);m.visible=false;scene.add(m);drops.push({m,v:new THREE.Vector3(),on:false});}
+function spray(pos,n=70){let k=0;for(const d of drops){d.m.visible=true;d.on=true;d.m.position.copy(pos).add(new THREE.Vector3((Math.random()-.5)*.08,(Math.random()-.5)*.08,(Math.random()-.5)*.06));d.m.scale.set(1,1,1);
+  const back=Math.random()<.7;d.v.set((Math.random()-.5)*1.6,Math.random()*1.4+.2,back?-(1+Math.random()*2.2):(.3+Math.random()*1.2));if(++k>=n)break;}}
+
+// ================= poses =================
+const HEADS=[CAM_POS.clone(),DEALER_HEAD.clone()];
+function poseGunIdle(idx){
+  if(isCardMode()){
+    if(idx===0)guns[0].setPose(new THREE.Vector3(-0.62,1.105,0.52),new THREE.Vector3(0.85,0,-0.5),Math.PI/2);
+    else guns[1].setPose(new THREE.Vector3(0.56,1.105,-0.52),new THREE.Vector3(-0.85,0,0.5),Math.PI/2);
+  }else{
+    guns[0].setPose(new THREE.Vector3(-.05,1.105,.1),new THREE.Vector3(1,0,-.3),Math.PI/2);
+  }
+}
+function poseGunLoad(){
+  const p=new THREE.Vector3(-.10,1.35,.72);
+  guns[0].setPose(p,new THREE.Vector3().subVectors(p,CAM_POS).add(new THREE.Vector3(.38,.12,0)));
+}
+function poseGunAim(gunIdx,sh,vic){
+  const g=guns[gunIdx];
+  if(sh===0&&vic===0)g.aimAt(new THREE.Vector3(.08,1.50,1.08),HEADS[0].clone().add(new THREE.Vector3(-.05,-.04,0)));
+  else if(sh===0)g.aimAt(new THREE.Vector3(.22,1.40,1.06),HEADS[1].clone().add(new THREE.Vector3(0,-.02,0)));
+  else if(vic===1)g.aimAt(new THREE.Vector3(.64,HEADS[1].y-.02,-1.14),HEADS[1].clone().add(new THREE.Vector3(.22,-.02,0)));
+  else g.aimAt(new THREE.Vector3(.42,1.34,-.68),HEADS[0].clone().add(new THREE.Vector3(-.02,-.06,0)));
+}
+
+// ================= audio =================
+let AC;const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+function noise(dur,freq,type,gain,when=0,pow=3){const a=ac(),t=a.currentTime+when;const buf=a.createBuffer(1,Math.max(1,a.sampleRate*dur),a.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,pow);
+  const s=a.createBufferSource();s.buffer=buf;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;const g=a.createGain();g.gain.value=gain;s.connect(f).connect(g).connect(a.destination);s.start(t);}
+function tone(f0,f1,dur,gain,when=0,type='sine'){const a=ac(),t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);}
+const SFX={
+  click:()=>{noise(.04,3500,'highpass',.7);tone(2200,1800,.03,.08);},
+  cock:()=>{noise(.03,2500,'bandpass',.6);noise(.04,1800,'bandpass',.8,.09);},
+  load:()=>{noise(.05,1500,'bandpass',.5);tone(900,600,.06,.05);},
+  spin:()=>{let t=0,dt=.03;for(let i=0;i<40;i++){noise(.015,3000,'highpass',.25,t);t+=dt;dt*=1.06;}},
+  close:()=>{noise(.08,1200,'bandpass',.9);},
+  bang:()=>{noise(.12,6000,'highpass',1.2);noise(1.5,700,'lowpass',2.6,0,2);noise(3,300,'lowpass',.9,.05,1.2);tone(140,28,.7,1.2);tone(60,25,1,.8);},
+  heart:(v=1)=>{tone(70,40,.14,.5*v);tone(60,35,.16,.4*v,.17);},
+  ring:()=>tone(3900,3700,3.5,.08),
+  thud:()=>{noise(.3,250,'lowpass',1.4);tone(90,40,.3,.6);},
+  chip:(n=6)=>{for(let i=0;i<n;i++)noise(.03,5000+Math.random()*2000,'bandpass',.35,i*.06+Math.random()*.03);},
+  card:()=>{noise(.06,2200,'bandpass',.35);},
+  exhale:()=>{noise(.95,700,'bandpass',.22,0,1.4);},
+  lighter:()=>{noise(.03,4800,'highpass',.5);tone(2800,1900,.04,.1);noise(.18,1600,'bandpass',.25,.08);},
+  drink:()=>{tone(320,180,.14,.2);tone(280,150,.15,.18,.18);noise(.05,3600,'highpass',.2,.36);},
+  pour:()=>{for(let i=0;i<7;i++){noise(.09,1200+i*180,'bandpass',.22,i*.11,1.6);tone(360+i*55,420+i*60,.08,.04,i*.11);}}
+};
+
+// ================= tween =================
+const tweens=[];const tween=(dur,fn)=>new Promise(r=>tweens.push({t:0,dur,fn,r}));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ================= game state =================
+const $=id=>document.getElementById(id);
+const START_CHIPS=100, HIT=40, MISS=10;
+const S={
+  mode:'ai', // 'ai' | 'pvp' | 'bj' | 'holdem'
+  phase:'menu', // 'menu' | 'load' | 'spin' | 'turn' | 'card' | 'punish' | 'over'
+  chips:[START_CHIPS,START_CHIPS],
+  loaded:Array(6).fill(false),cur:0,fired:0,loader:0,shooter:0,cocked:false,target:1,busy:false,
+  // Dual guns for card modes (each player has 1 live round in 6 chambers)
+  duelGuns:[{loaded:Array(6).fill(false),cur:0,fired:0},{loaded:Array(6).fill(false),cur:0,fired:0}],
+  activeGun:0
+};
+let names=['你','恶魔'];
+const isCardMode=()=>S.mode==='bj'||S.mode==='holdem';
+const isAI=p=>(S.mode!=='pvp')&&p===1;
+const liveLeft=()=>isCardMode()?S.duelGuns[S.activeGun].loaded.filter(Boolean).length:S.loaded.filter(Boolean).length;
+const unfired=()=>isCardMode()?(6-S.duelGuns[S.activeGun].fired):(6-S.fired);
+const selfReward=()=>5+Math.round(40*liveLeft()/Math.max(1,unfired()));
+
+let msgTimer;
+function say(t,sub='',ms=0){$('msg').innerHTML=t+(sub?`<small>${sub}</small>`:'');$('msg').style.opacity=1;clearTimeout(msgTimer);if(ms)msgTimer=setTimeout(()=>$('msg').style.opacity=0,ms);}
+
+function hud(){
+  for(let p=0;p<2;p++){
+    $('n'+p).textContent=names[p];
+    $('c'+p).textContent=S.chips[p];
+    const gs=$('g'+p);
+    if(isCardMode()&&S.phase!=='menu'){
+      gs.style.display='block';
+      const u=6-S.duelGuns[p].fired;
+      gs.textContent=`左轮 1/${u} (${Math.round(100/Math.max(1,u))}%)`;
+    }else gs.style.display='none';
+    $('hp'+p).classList.toggle('active',(S.phase==='turn'||S.phase==='punish')&&S.shooter===p);
+  }
+  $('menuBtn').style.display=S.phase==='menu'?'none':'block';
+  $('inspectBtn').style.display=(S.phase!=='menu'&&S.phase!=='over'&&!INS.on)?'block':'none';
+  const inf=$('info');
+  if(!isCardMode()&&(S.phase==='turn'||S.phase==='spin')){
+    inf.style.display='block';
+    inf.textContent=`剩余实弹 ${liveLeft()} 发 · 未击发弹膛 ${unfired()} 个 · 中弹率 ${Math.round(liveLeft()/Math.max(1,unfired())*100)}%`;
+  }else if(isCardMode()&&S.phase==='punish'){
+    inf.style.display='block';
+    const u=unfired();
+    inf.textContent=`俄罗斯转盘惩罚 · ${names[S.shooter]} 的左轮：1 发实弹 / 剩余 ${u} 膛 (${Math.round(100/Math.max(1,u))}%)`;
+  }else if(!isCardMode()){
+    inf.style.display='none';
+  }
+  document.querySelectorAll('.ch').forEach((b,i)=>{b.classList.toggle('full',S.loaded[i]);b.textContent=S.loaded[i]?'●':i+1;});
+  $('spinBtn').disabled=!(S.loaded.filter(Boolean).length>=1&&S.loaded.filter(Boolean).length<=5);
+  const showPlaques = S.phase==='turn' && !isCardMode() && !isAI(S.shooter) && !INS.on && !S.busy;
+  tablePlaques.forEach(p=>{
+    p.group.visible = showPlaques;
+    const sel = S.target===p.targetVal;
+    p.glowMat.opacity = sel ? 0.32 : 0;
+    p.topMat.opacity = sel ? 1.0 : 0.78;
+  });
+  if(S.phase==='punish'){
+    $('targetHint').style.display='none';
+    const u=unfired();
+    $('odds').innerHTML=`<b style="color:#ff6a4a">只能对准自己开枪！</b><br>实弹概率：<b>1 / ${u} (${Math.round(100/Math.max(1,u))}%)</b><br>空膛存活 · 实弹出局`;
+  }else{
+    $('targetHint').style.display='block';
+    $('targetHint').innerHTML=`当前目标：<b style="color:#ffb347">${S.target===0?'自己':'对手'}</b>（点桌上铭牌或按 A/D）`;
+    $('odds').innerHTML=S.target===0?`空膛：赢 <b style="color:#f3c55a">+${selfReward()}</b> 并继续行动<br>实弹：赔 <b style="color:#ff5a3a">-${HIT}</b>`:`实弹：对手赔你 <b style="color:#f3c55a">+${HIT}</b><br>空膛：赔对手 <b style="color:#ff5a3a">-${MISS}</b>`;
+  }
+  $('cockBtn').disabled=S.cocked||S.busy;$('fireBtn').disabled=S.busy;
+}
+for(let i=0;i<6;i++){const b=document.createElement('button');b.className='ch';b.onclick=()=>toggleCh(i);$('chBtns').appendChild(b);}
+
+function popDelta(p,v){const d=$('d'+p);d.textContent=(v>0?'+':'')+v;d.style.color=v>0?'#f3c55a':'#ff4a2a';d.style.transition='none';d.style.opacity=1;d.style.transform='translateY(0)';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transition='all 1.6s';d.style.opacity=0;d.style.transform='translateY(26px)';}));}
+async function pay(from,to,amt){amt=Math.min(amt,S.chips[from]);if(amt<=0)return;
+  const n=Math.max(1,Math.min(10,Math.round(amt/5)));const startTop=Math.ceil(S.chips[from]/5);
+  S.chips[from]-=amt;S.chips[to]+=amt;buildStacks(from);hud();popDelta(from,-amt);popDelta(to,amt);SFX.chip(n);
+  const toTop=Math.ceil((S.chips[to]-amt)/5);
+  await Promise.all(Array.from({length:n},(_,i)=>wait(i*70).then(()=>{const m=new THREE.Mesh(chipGeo,CHIP_M[i%3]);scene.add(m);
+    const a=stackSlot(from,Math.max(0,startTop-1-i)),b=stackSlot(to,Math.min(59,toTop+i));
+    return tween(.65,k=>{const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;m.position.lerpVectors(a,b,e);m.position.y+=Math.sin(k*Math.PI)*.25;m.rotation.x=k*Math.PI*2;}).then(()=>scene.remove(m));})));
+  buildStacks(to);}
+
+function initDuelGun(p){
+  const g=S.duelGuns[p];
+  g.loaded.fill(false);
+  g.loaded[Math.floor(Math.random()*6)]=true;
+  g.cur=0;g.fired=0;
+  guns[p].bullets.forEach(b=>b.visible=false);
+  guns[p].cylOut=0;guns[p].hamT=0;guns[p].trigT=0;
+}
+
+function startGame(mode){
+  S.mode=mode;
+  names=mode==='pvp'?['玩家 1','玩家 2']:['你','恶魔'];
+  S.chips=[START_CHIPS,START_CHIPS];S.loader=0;S.activeGun=0;S.busy=false;
+  $('menu').style.display='none';$('over').style.display='none';
+  $('loadPanel').style.display='none';$('turnPanel').style.display='none';$('cardPanel').style.display='none';
+  resetDealer();playerDead=0;hurt=0;tension=0;tensionTarget=0;$('black').style.opacity=0;
+  cardTable.clear();cardTable.setDeckVisible(isCardMode());
+  guns[1].root.visible=isCardMode();
+  buildStacks(0);buildStacks(1);
+  if(isCardMode()){
+    initDuelGun(0);initDuelGun(1);
+    poseGunIdle(0);poseGunIdle(1);guns[0].snap();guns[1].snap();
+    if(mode==='bj')bjStartHand();
+    else heStartHand();
+  }else{
+    poseGunIdle(0);guns[0].snap();
+    startRound();
+  }
+}
+
+// ================= CLASSIC MODE =================
+function setBulletVisual(gunIdx, chIdx, loaded, animate = true) {
+  const g = guns[gunIdx];
+  const rig = customGunRigs[gunIdx];
+  const targets = [];
+  if (g.bullets[chIdx]) targets.push({ mesh: g.bullets[chIdx], restX: 0 });
+  if (rig && rig.bullets && rig.bullets[chIdx]) {
+    const m = rig.bullets[chIdx];
+    targets.push({ mesh: m, restX: m.userData.restX ?? rig.bulletRestX });
+  }
+  for (const t of targets) {
+    if (loaded) {
+      t.mesh.visible = true;
+      if (animate) {
+        const startX = t.restX - 0.055;
+        t.mesh.position.x = startX;
+        tween(0.24, k => {
+          const e = 1 - Math.pow(1 - k, 3);
+          t.mesh.position.x = startX + (t.restX - startX) * e;
+        });
+      } else {
+        t.mesh.position.x = t.restX;
+      }
+    } else {
+      if (animate && t.mesh.visible) {
+        const endX = t.restX - 0.05;
+        tween(0.18, k => {
+          t.mesh.position.x = t.restX + (endX - t.restX) * k;
+        }).then(() => { t.mesh.visible = false; t.mesh.position.x = t.restX; });
+      } else {
+        t.mesh.visible = false;
+        t.mesh.position.x = t.restX;
+      }
+    }
+  }
+}
+
+function hideAllBullets(gunIdx) {
+  const g = guns[gunIdx];
+  g.bullets.forEach(b => { b.visible = false; b.position.x = 0; });
+  const rig = customGunRigs[gunIdx];
+  if (rig && rig.bullets) rig.bullets.forEach(b => { if (b) { b.visible = false; b.position.x = b.userData.restX ?? rig.bulletRestX; } });
+}
+
+function startRound(){S.phase='load';S.loaded.fill(false);S.fired=0;S.cocked=false;S.activeGun=0;guns[0].hamT=0;
+  hideAllBullets(0);guns[0].cylOut=1;poseGunLoad();$('turnPanel').style.display='none';
+  say(`${names[S.loader]} 装弹`,isAI(S.loader)?'恶魔正在往弹巢里塞子弹……':'亲手装入 1~5 发子弹');
+  if(isAI(S.loader)){$('loadPanel').style.display='none';aiLoad();}
+  else{$('loadTitle').textContent=`${names[S.loader]} 装填弹巢：点击弹膛（或直接点枪上的弹膛）装入/取出子弹，1~5 发`;$('loadPanel').style.display='block';}
+  hud();}
+
+function toggleCh(i){if(S.phase!=='load'||isAI(S.loader))return;if(!S.loaded[i]&&S.loaded.filter(Boolean).length>=5){say('最多装 5 发','至少留一个空膛',1500);return;}
+  S.loaded[i]=!S.loaded[i];setBulletVisual(0,i,S.loaded[i],true);SFX.load();hud();}
+
+async function aiLoad(){await wait(1000);const n=1+Math.floor(Math.random()*3);const idx=[0,1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,n);
+  for(const i of idx){S.loaded[i]=true;setBulletVisual(0,i,true,true);SFX.load();hud();await wait(550);}
+  await wait(500);doSpin();}
+
+async function doSpin(){const n=S.loaded.filter(Boolean).length;if(n<1||n>5||S.phase!=='load')return;S.phase='spin';$('loadPanel').style.display='none';
+  hideAllBullets(0);
+  guns[0].cylOut=0;await wait(450);SFX.spin();const steps=12+Math.floor(Math.random()*18);guns[0].cylRate=2.2;guns[0].cylTarget-=steps*Math.PI/3;S.cur=(S.cur+steps)%6;
+  say('弹巢旋转……',`装入 ${n} 发实弹 · ${6-n} 个空膛`);hud();await wait(1700);SFX.close();guns[0].cylRate=14;poseGunIdle(0);await wait(700);
+  S.shooter=1-S.loader;beginTurn();}
+
+function beginTurn(){S.phase='turn';S.cocked=false;S.busy=false;S.target=1;S.activeGun=0;poseGunAim(0,S.shooter,1-S.shooter);hud();
+  if(isAI(S.shooter)){$('turnPanel').style.display='none';say('恶魔的回合','它拿起了枪……');aiTurn();}
+  else{$('turnTitle').textContent=`${names[S.shooter]} 的回合`;$('turnPanel').style.display='block';say(`${names[S.shooter]} 的回合`,'扳下击锤，选择目标，扣下扳机',2200);}}
+
+function setTarget(t){if(S.phase!=='turn'||S.busy)return;S.target=t;poseGunAim(0,S.shooter,t===0?S.shooter:1-S.shooter);hud();}
+
+function cock(){
+  if((S.phase!=='turn'&&S.phase!=='punish')||S.busy||S.cocked)return;
+  S.cocked=true;
+  const g=guns[S.activeGun];
+  g.hamT=1;g.cylTarget-=Math.PI/3;
+  if(isCardMode())S.duelGuns[S.activeGun].cur=(S.duelGuns[S.activeGun].cur+1)%6;
+  else S.cur=(S.cur+1)%6;
+  SFX.cock();hud();
+}
+
+// ---- tension ----
+let tension=0,tensionTarget=0;
+async function suspense(){
+  // When drunk, player feels no fear -> instant trigger pull (秒开枪)!
+  if(S.shooter===0 && pProps.drunkT>0){
+    tensionTarget=0;
+    return;
+  }
+  const k=(6-unfired())/5;
+  const dur=1.0+3.0*k+Math.random()*.4;
+  tensionTarget=.35+.65*k;
+  const g=guns[S.activeGun];
+  const end=performance.now()+dur*1000;
+  while(performance.now()<end){
+    SFX.heart(.6+.6*tensionTarget);
+    const iv=(.95-.45*tensionTarget)*1000;
+    g.trigT=Math.min(.55,(1-(end-performance.now())/(dur*1000))*.55);
+    await wait(Math.min(iv,Math.max(60,end-performance.now())));
+  }
+}
+
+async function pull(){
+  if((S.phase!=='turn'&&S.phase!=='punish')||S.busy)return;
+  if(!S.cocked){say('先扳下击锤！','[R] 或点击击锤',1500);return;}
+  S.busy=true;hud();$('msg').style.opacity=0;
+  const g=guns[S.activeGun];
+  const sh=S.shooter,vic=S.phase==='punish'?sh:(S.target===0?sh:1-sh);
+  await suspense();
+  g.trigT=1;await wait(70);g.hamT=0;await wait(40);
+
+  if(S.phase==='punish'){
+    // Card mode Russian Roulette punishment (own gun, aimed at self)
+    const dg=S.duelGuns[sh];
+    const live=dg.loaded[dg.cur];dg.loaded[dg.cur]=false;dg.fired++;tensionTarget=0;
+    if(live){
+      fire(S.activeGun);hit(sh);
+      say(sh===0?'砰——你中弹了！':'砰——恶魔中弹了！','实弹击发',3000);
+      hud();g.trigT=0;await wait(1600);
+      return gameOver(1-sh,true);
+    }else{
+      SFX.click();SFX.exhale();
+      say('咔哒……空膛！',`${names[sh]} 逃过一劫（剩余 ${6-dg.fired} 膛）`,2400);
+      hud();g.trigT=0;await wait(2200);
+      S.cocked=false;S.busy=false;
+      $('turnPanel').style.display='none';
+      poseGunIdle(sh);
+      // Refill chips if someone survived with 0 chips so card game can continue
+      for(let p=0;p<2;p++){if(S.chips[p]<=0){S.chips[p]=50;buildStacks(p);say('恶魔的借贷',`${names[p]} 筹码耗尽，借入 50 筹码继续赌命`,1800);await wait(1400);}}
+      if(S.mode==='bj')return bjStartHand();
+      else return heStartHand();
+    }
+  }
+
+  // Classic Revolver mode
+  const reward=selfReward();
+  const live=S.loaded[S.cur];S.loaded[S.cur]=false;S.fired++;tensionTarget=0;
+  if(live){fire(0);hit(vic);
+    say(vic===sh?`${names[sh]} 打中了自己！`:`${names[sh]} 击中了 ${names[vic]}！`,'砰——实弹',2600);
+    await wait(900);await pay(vic,1-vic,HIT);}
+  else{SFX.click();SFX.exhale();
+    if(vic===sh){say('咔哒……',`空膛 · ${names[sh]} 赢得 ${reward} 筹码并继续行动`,2400);await wait(900);await pay(1-sh,sh,reward);}
+    else{say('咔哒……',`空膛 · ${names[sh]} 赔 ${MISS} 筹码`,2200);await wait(900);await pay(sh,1-sh,MISS);}}
+  hud();g.trigT=0;await wait(live?1400:1200);
+  S.cocked=false;
+  const loser=S.chips[0]<=0?0:S.chips[1]<=0?1:-1;
+  if(loser>=0)return gameOver(1-loser,false);
+  if(live&&vic===1)recoverDealer();
+  if(liveLeft()===0){say('实弹已经打光','换人重新装弹',1600);S.loader=1-S.loader;poseGunIdle(0);await wait(1700);return startRound();}
+  if(!(vic===sh&&!live))S.shooter=1-sh;beginTurn();
+}
+
+async function aiTurn(){await wait(1200);const p=liveLeft()/unfired();
+  const evSelf=(1-p)*selfReward()-p*HIT, evOpp=p*HIT-(1-p)*MISS;
+  const t=(evSelf+(Math.random()-.5)*8>evOpp)?0:1;setTarget(t);
+  say('恶魔的回合',t===0?'它把枪口对准了自己……':'它把枪口对准了你……',1800);
+  await wait(1300);cock();await wait(700);pull();}
+
+// ================= SHARED CARD PUNISHMENT =================
+async function startPunish(loser, reason){
+  $('cardPanel').style.display='none';
+  say(reason,`${names[loser]} 必须拿起自己的左轮对自己开枪`,2400);
+  await wait(1800);
+  S.phase='punish';S.shooter=loser;S.activeGun=loser;S.target=0;S.cocked=false;S.busy=false;
+  poseGunAim(loser,loser,loser);
+  hud();
+  if(loser===1){
+    $('turnPanel').style.display='none';
+    say('恶魔接受惩罚','它举起了自己的左轮对准太阳穴……',2000);
+    await wait(1500);cock();await wait(800);pull();
+  }else{
+    $('turnTitle').textContent='输局惩罚 · 对自己开枪';
+    $('turnPanel').style.display='block';
+    say('轮到你了','扳下击锤 [R]，扣动扳机 [空格]',2400);
+  }
+}
+
+// ================= BLACKJACK (21点 · 死神局) =================
+const BJ={deck:[],pCards:[],dCards:[],dMeshes:[],bet:20,stage:'bet'};
+function setCardUI(title,infoHtml,btns){
+  $('cardTitle').textContent=title;
+  $('cardInfo').innerHTML=infoHtml;
+  const box=$('cardBtns');box.innerHTML='';
+  for(const b of btns){
+    const el=document.createElement('button');
+    el.textContent=b.label;
+    if(b.cls)el.className=b.cls;
+    if(b.disabled)el.disabled=true;
+    el.onclick=b.fn;
+    box.appendChild(el);
+  }
+  $('cardPanel').style.display='block';
+}
+function bjCardPos(who,idx,total){
+  const spread=Math.min(0.145, 0.72/Math.max(1,total));
+  const x=(idx-(total-1)/2)*spread;
+  return new THREE.Vector3(x, TABLE_Y+0.004+idx*0.001, who===0?0.42:-0.36);
+}
+function bjReflow(who){
+  const arr=who===0?BJ.pMeshes:BJ.dMeshes;
+  arr.forEach((m,i)=>m.userData.targetPos.copy(bjCardPos(who,i,arr.length)));
+}
+function bjStartHand(){
+  S.phase='card';S.busy=false;
+  cardTable.clear();
+  BJ.deck=createDeck();BJ.pCards=[];BJ.dCards=[];BJ.pMeshes=[];BJ.dMeshes=[];BJ.stage='bet';
+  BJ.bet=Math.min(20,Math.max(5,S.chips[0]));
+  $('info').style.display='block';$('info').textContent='21点 · 死神局 · 输家开自己的枪';
+  hud();
+  bjRenderBetUI();
+}
+function bjRenderBetUI(){
+  const maxB=Math.min(S.chips[0],S.chips[1]);
+  setCardUI('21点 · 选择下注',`当前下注：<b style="color:#f3c55a">${BJ.bet}</b> 筹码<br>赢牌得筹码并让恶魔开枪<br>输牌/爆牌自己开枪`,[
+    {label:'下注 10',cls:BJ.bet===10?'on':'',disabled:maxB<10,fn:()=>{BJ.bet=10;bjRenderBetUI();}},
+    {label:'下注 20',cls:BJ.bet===20?'on':'',disabled:maxB<20,fn:()=>{BJ.bet=20;bjRenderBetUI();}},
+    {label:'下注 50',cls:BJ.bet===50?'on':'',disabled:maxB<50,fn:()=>{BJ.bet=50;bjRenderBetUI();}},
+    {label:'发牌开始',cls:'danger',fn:bjDeal}
+  ]);
+}
+async function bjDeal(){
+  BJ.stage='play';$('cardPanel').style.display='none';
+  for(let i=0;i<2;i++){
+    const pc=BJ.deck.pop();BJ.pCards.push(pc);
+    BJ.pMeshes.push(cardTable.spawnCard(pc,bjCardPos(0,i,2),true,0.12));SFX.card();await wait(260);
+    const dc=BJ.deck.pop();BJ.dCards.push(dc);
+    BJ.dMeshes.push(cardTable.spawnCard(dc,bjCardPos(1,i,2),i===0,0));SFX.card();await wait(260);
+  }
+  const ps=bjScore(BJ.pCards);
+  if(ps===21){say('黑杰克 21 点！','等待恶魔翻牌……',1600);await wait(900);return bjDealerTurn();}
+  bjRenderPlayUI();
+}
+function bjRenderPlayUI(){
+  const ps=bjScore(BJ.pCards);
+  const dVis=bjScore([BJ.dCards[0]]);
+  const canDbl=BJ.pCards.length===2&&S.chips[0]>=BJ.bet*2&&S.chips[1]>=BJ.bet*2;
+  $('info').textContent=`21点 · 下注 ${BJ.bet} · 你 ${ps} 点 vs 恶魔明牌 ${dVis} 点`;
+  setCardUI('21点 · 你的回合',`你的点数：<b style="color:#f3c55a;font-size:18px">${ps}</b><br>恶魔明牌：<b>${dVis}</b> + ?`,[
+    {label:'要牌 (Hit)',fn:bjHit},
+    {label:'停牌 (Stand)',cls:'on',fn:bjDealerTurn},
+    {label:'加倍 (Double)',disabled:!canDbl,fn:async()=>{BJ.bet*=2;await bjHit(true);}}
+  ]);
+}
+async function bjHit(standAfter=false){
+  $('cardPanel').style.display='none';
+  const c=BJ.deck.pop();BJ.pCards.push(c);
+  BJ.pMeshes.push(cardTable.spawnCard(c,bjCardPos(0,BJ.pCards.length-1,BJ.pCards.length),true,0.12));
+  bjReflow(0);SFX.card();await wait(450);
+  const ps=bjScore(BJ.pCards);
+  if(ps>21){
+    $('info').textContent=`21点 · 你爆牌了 (${ps} 点)`;
+    await pay(0,1,BJ.bet);
+    return startPunish(0,`你爆牌了（${ps} 点）！`);
+  }
+  if(ps===21||standAfter)return bjDealerTurn();
+  bjRenderPlayUI();
+}
+async function bjDealerTurn(){
+  $('cardPanel').style.display='none';
+  cardTable.flipCard(BJ.dMeshes[1],true);SFX.card();await wait(700);
+  while(bjScore(BJ.dCards)<17){
+    const c=BJ.deck.pop();BJ.dCards.push(c);
+    BJ.dMeshes.push(cardTable.spawnCard(c,bjCardPos(1,BJ.dCards.length-1,BJ.dCards.length),true,0));
+    bjReflow(1);SFX.card();await wait(650);
+  }
+  const ps=bjScore(BJ.pCards),ds=bjScore(BJ.dCards);
+  $('info').textContent=`21点结算 · 你 ${ps} 点 vs 恶魔 ${ds} 点`;
+  if(ds>21||ps>ds){
+    await pay(1,0,BJ.bet);
+    return startPunish(1,ds>21?`恶魔爆牌（${ds} 点）！`:`你赢了（${ps} vs ${ds}）！`);
+  }else if(ds>ps){
+    await pay(0,1,BJ.bet);
+    return startPunish(0,`恶魔获胜（${ds} vs ${ps}）！`);
+  }else{
+    say('平局！',`${ps} vs ${ds} · 双方都不开枪`,2000);
+    await wait(2200);
+    return bjStartHand();
+  }
+}
+
+// ================= TEXAS HOLD'EM (德州扑克 · 死神局) =================
+const HE={deck:[],hands:[[],[]],meshes:[[],[]],board:[],bMeshes:[],pot:0,bets:[0,0],street:0,dealerBtn:0,acted:[false,false],turn:0};
+const STREETS=['翻牌前','翻牌圈','转牌圈','河牌圈'];
+function heStartHand(){
+  S.phase='card';S.busy=false;
+  cardTable.clear();
+  HE.deck=createDeck();HE.hands=[[],[]];HE.meshes=[[],[]];HE.board=[];HE.bMeshes=[];
+  HE.pot=0;HE.bets=[0,0];HE.street=0;HE.dealerBtn=1-HE.dealerBtn;HE.acted=[false,false];
+  $('cardPanel').style.display='none';
+  hud();
+  heDealPreflop();
+}
+function hePost(p,amt){
+  const actual=Math.min(amt,S.chips[p]);
+  S.chips[p]-=actual;HE.bets[p]+=actual;HE.pot+=actual;
+  buildStacks(p);hud();return actual;
+}
+async function heDealPreflop(){
+  const sb=HE.dealerBtn, bb=1-sb;
+  hePost(sb,5);hePost(bb,10);SFX.chip(2);
+  say('德州扑克 · 发牌',`${names[sb]} 小盲 5 · ${names[bb]} 大盲 10`,1500);
+  for(let i=0;i<2;i++){
+    const c0=HE.deck.pop();HE.hands[0].push(c0);
+    HE.meshes[0].push(cardTable.spawnCard(c0,new THREE.Vector3((i-.5)*0.16,TABLE_Y+0.005,0.48),true,0.16));SFX.card();await wait(220);
+    const c1=HE.deck.pop();HE.hands[1].push(c1);
+    HE.meshes[1].push(cardTable.spawnCard(c1,new THREE.Vector3((i-.5)*0.16,TABLE_Y+0.005,-0.44),false,0));SFX.card();await wait(220);
+  }
+  HE.turn=sb; // SB acts first preflop in heads-up
+  heNextAction();
+}
+function heUpdateInfo(){
+  const ev=evalHoldem([...HE.hands[0],...HE.board]);
+  $('info').style.display='block';
+  $('info').textContent=`德州扑克 · ${STREETS[HE.street]} · 底池 ${HE.pot} · 你的牌型：${ev.name}`;
+}
+function heNextAction(){
+  heUpdateInfo();
+  // Check if betting round is complete
+  const bothAllIn=S.chips[0]===0||S.chips[1]===0;
+  if((HE.acted[0]&&HE.acted[1]&&HE.bets[0]===HE.bets[1])||(bothAllIn&&HE.bets[0]===HE.bets[1])){
+    return heAdvanceStreet();
+  }
+  if(HE.turn===0){
+    const toCall=Math.max(0,HE.bets[1]-HE.bets[0]);
+    const ev=evalHoldem([...HE.hands[0],...HE.board]);
+    const canRaise=S.chips[0]>toCall;
+    const raiseAmt=Math.min(S.chips[0],toCall+20);
+    setCardUI(`德州扑克 · ${STREETS[HE.street]}`,
+      `底池：<b style="color:#f3c55a">${HE.pot}</b> · 需跟注：<b>${toCall}</b><br>当前牌型：<b style="color:#ffd27d">${ev.name}</b>`,[
+      {label:toCall===0?'过牌 (Check)':`跟注 ${Math.min(toCall,S.chips[0])}`,cls:'on',fn:()=>heAct(0,'call')},
+      {label:`加注至 +${raiseAmt}`,disabled:!canRaise,fn:()=>heAct(0,'raise')},
+      {label:`全下 (${S.chips[0]})`,disabled:S.chips[0]<=0,fn:()=>heAct(0,'allin')},
+      {label:'弃牌（认输开枪）',cls:'danger',fn:()=>heAct(0,'fold')}
+    ]);
+  }else{
+    $('cardPanel').style.display='none';
+    heAITurn();
+  }
+}
+async function heAITurn(){
+  say('恶魔思考中……','',1000);
+  await wait(1100);
+  const toCall=Math.max(0,HE.bets[0]-HE.bets[1]);
+  const ev=evalHoldem([...HE.hands[1],...HE.board]);
+  const str=ev.strength+(Math.random()-.5)*.22;
+  if(toCall>0){
+    if(str<0.24&&toCall>=25)return heAct(1,'fold');
+    if(str>0.72&&S.chips[1]>toCall+15&&Math.random()<.55)return heAct(1,'raise');
+    return heAct(1,'call');
+  }else{
+    if(str>0.58&&S.chips[1]>=20&&Math.random()<.6)return heAct(1,'raise');
+    return heAct(1,'call');
+  }
+}
+async function heAct(p,action){
+  $('cardPanel').style.display='none';
+  const opp=1-p;
+  const toCall=Math.max(0,HE.bets[opp]-HE.bets[p]);
+  if(action==='fold'){
+    S.chips[opp]+=HE.pot;buildStacks(opp);popDelta(opp,HE.pot);SFX.chip(4);hud();
+    return startPunish(p,`${names[p]} 弃牌认输！`);
+  }else if(action==='call'){
+    if(toCall>0){hePost(p,toCall);SFX.chip(2);say(`${names[p]} 跟注 ${Math.min(toCall,HE.bets[p])}`,'',1100);}
+    else say(`${names[p]} 过牌`,'',1000);
+    HE.acted[p]=true;
+  }else if(action==='raise'){
+    const amt=Math.min(S.chips[p],toCall+20);
+    hePost(p,amt);SFX.chip(3);say(`${names[p]} 加注！`,`底池 ${HE.pot}`,1200);
+    HE.acted[p]=true;HE.acted[opp]=false;
+  }else if(action==='allin'){
+    const amt=S.chips[p];
+    hePost(p,amt);SFX.chip(6);say(`${names[p]} 全下 ALL-IN！`,`底池 ${HE.pot}`,1400);
+    HE.acted[p]=true;
+    if(HE.bets[p]>HE.bets[opp])HE.acted[opp]=false;
+  }
+  await wait(700);
+  HE.turn=opp;
+  heNextAction();
+}
+async function heAdvanceStreet(){
+  HE.bets=[0,0];HE.acted=[false,false];HE.street++;
+  if(HE.street===1){
+    for(let i=0;i<3;i++){
+      const c=HE.deck.pop();HE.board.push(c);
+      HE.bMeshes.push(cardTable.spawnCard(c,new THREE.Vector3((i-2)*0.155,TABLE_Y+0.005,0.02),true,0));SFX.card();await wait(240);
+    }
+  }else if(HE.street===2||HE.street===3){
+    const idx=HE.board.length;
+    const c=HE.deck.pop();HE.board.push(c);
+    HE.bMeshes.push(cardTable.spawnCard(c,new THREE.Vector3((idx-2)*0.155,TABLE_Y+0.005,0.02),true,0));SFX.card();await wait(350);
+  }else{
+    return heShowdown();
+  }
+  if(S.chips[0]===0||S.chips[1]===0){await wait(700);return heAdvanceStreet();}
+  HE.turn=1-HE.dealerBtn;
+  heNextAction();
+}
+async function heShowdown(){
+  HE.meshes[1].forEach(m=>cardTable.flipCard(m,true));SFX.card();await wait(900);
+  const e0=evalHoldem([...HE.hands[0],...HE.board]);
+  const e1=evalHoldem([...HE.hands[1],...HE.board]);
+  $('info').textContent=`摊牌 · 你：${e0.name} vs 恶魔：${e1.name}`;
+  if(e0.score>e1.score){
+    S.chips[0]+=HE.pot;buildStacks(0);popDelta(0,HE.pot);SFX.chip(6);hud();
+    return startPunish(1,`你赢下底池（${e0.name} > ${e1.name}）！`);
+  }else if(e1.score>e0.score){
+    S.chips[1]+=HE.pot;buildStacks(1);popDelta(1,HE.pot);SFX.chip(6);hud();
+    return startPunish(0,`恶魔获胜（${e1.name} > ${e0.name}）！`);
+  }else{
+    const half=Math.floor(HE.pot/2);
+    S.chips[0]+=half;S.chips[1]+=HE.pot-half;buildStacks(0);buildStacks(1);hud();
+    say('平局平分底池！',`${e0.name} vs ${e1.name} · 双方都不开枪`,2200);
+    await wait(2400);
+    return heStartHand();
+  }
+}
+
+// ================= GAME OVER =================
+function gameOver(w,byBullet){
+  S.phase='over';$('turnPanel').style.display='none';$('cardPanel').style.display='none';hud();
+  if(w===1)playerDead=.001;else dealerDead=1;
+  if(w===1||S.mode==='pvp')poseGunIdle(S.activeGun);
+  setTimeout(()=>{
+    if(byBullet){
+      $('overT').textContent=w===0?'你活了下来':'你中弹身亡';
+      $('overS').textContent=w===0?'恶魔在自己的左轮下倒在了牌桌前。':'你的左轮响了，倒在了血泊之中。';
+    }else{
+      $('overT').textContent=S.mode==='ai'?(w===0?'你赢光了恶魔的筹码':'你输光了'):`${names[w]} 胜利`;
+      $('overS').textContent=S.mode==='ai'?(w===0?'恶魔瘫倒在桌前，筹码散落一地。':'恶魔咧嘴笑着，把你的筹码揽进怀里。'):`${names[1-w]} 输光了所有筹码。`;
+    }
+    $('over').style.display='flex';
+  },2500);
+}
+
+// ================= effects =================
+let shake=0,fovPunch=0,dealerHit=0,dealerDead=0,hurt=0,camKick=0,playerDead=0;
+let hatFlying=null;
+function fire(gunIdx){
+  const g=guns[gunIdx];
+  SFX.bang();g.recoil=1;shake=.09;fovPunch=6;g.flashT=1;
+  flashLight.position.copy(g.inner.localToWorld(g.MUZZLE.clone()));flashLight.intensity=120;
+  g.flashG.rotation.x=Math.random()*3;g.fMat.opacity=1;g.flashG.scale.setScalar(.85+Math.random()*.5);
+  const w=$('white');w.style.transition='none';w.style.opacity=.35;requestAnimationFrame(()=>{w.style.transition='opacity .35s';w.style.opacity=0;});
+  const mp=g.inner.localToWorld(g.MUZZLE.clone()),dir=g.inner.localToWorld(g.MUZZLE.clone().add(new THREE.Vector3(.1,0,0))).sub(mp).normalize();
+  puff(mp,dir,22);rim.intensity=12;
+}
+function hit(v){
+  if(v===0){
+    SFX.ring();hurt=1;camKick=1;
+    const f=$('flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity 2.2s';f.style.opacity=0;});
+    const bl=$('blood');bl.style.transition='none';bl.style.opacity=1;setTimeout(()=>{bl.style.transition='opacity 4s';bl.style.opacity=0;},600);
+    const bk=$('black');bk.style.transition='none';bk.style.opacity=.85;setTimeout(()=>{if(!playerDead){bk.style.transition='opacity 1.2s';bk.style.opacity=0;}},250);
+  }else{
+    SFX.thud();dealerHit=1;
+    const hp=new THREE.Vector3();headG.getWorldPosition(hp);spray(hp);
+    eyes.forEach(e=>e.visible=false);eyeLight.intensity=0;
+    if(!hatFlying){scene.attach(hatG);hatFlying={v:new THREE.Vector3((Math.random()-.5)*.8,1.6,-1.6),w:new THREE.Vector3(-6+Math.random()*2,Math.random()*4-2,Math.random()*3)};}
+  }
+}
+function recoverDealer(){setTimeout(()=>{if(dealerDead)return;
+  if(!customDealerLoaded){eyes.forEach(e=>e.visible=true);eyeLight.intensity=.3;
+    if(hatFlying){hatFlying=null;headG.add(hatG);hatG.position.set(0,0,0);hatG.quaternion.identity();}}
+},1400);}
+function resetDealer(){dealerDead=0;dealerHit=0;
+  if(!customDealerLoaded){eyes.forEach(e=>e.visible=true);eyeLight.intensity=.3;hatFlying=null;headG.add(hatG);hatG.position.set(0,0,0);hatG.quaternion.identity();}
+  else{eyes.forEach(e=>e.visible=false);eyeLight.intensity=0;hatG.visible=false;}
+  drops.forEach(d=>{d.m.visible=false;d.on=false;});}
+
+// ================= INSPECT MODE & GLB LOADER =================
+const gltfLoader = new GLTFLoader();
+const inspectLight = new THREE.PointLight(0xfff0d8, 0, 2.8);
+inspectLight.position.set(0.35, 1.85, 1.25);
+scene.add(inspectLight);
+
+const CAM_DIR = new THREE.Vector3().subVectors(CAM_LOOK, CAM_POS).normalize();
+const INS = {
+  on: false,
+  fromMenu: false,
+  gunIdx: 0,
+  yaw: 0.35,
+  pitch: 0.12,
+  dist: 0.56,
+  drag: false,
+  lx: 0,
+  ly: 0,
+  ammoShown: false,
+  savedPanels: {},
+  savedGuns: []
+};
+const GUN_PRESETS = [
+  { id: 'navy_dark', name: '雕花1851黑铁', url: './assets/navy_dark.glb', rotY: Math.PI, rotZ: 0 },
+  { id: 'colt_revolver', name: '白柄柯尔特', url: './assets/colt_revolver.glb', rotY: Math.PI, rotZ: 0 },
+  { id: 'navy_silver', name: '1851银色', url: './assets/navy_silver.glb', rotY: 0, rotZ: 0 },
+  { id: 'builtin', name: '内置可动左轮', url: null, rotY: 0, rotZ: 0 }
+];
+const gunPresetIdx = [0, 1]; // Player: navy_dark, Dealer: colt_revolver
+const customGunModels = [null, null];
+const customGunRigs = [null, null]; // { cylPivot, cylBasePos, hamPivot, trigPivot, caps }
+
+function cleanGlbRevolver(presetId, root) {
+  if (presetId === 'navy_dark') {
+    // Three.js strips '.' in node names (e.g. Grip_LP.001 -> Grip_LP001); hide all 001/002/003 exploded/duplicate parts
+    root.traverse(o => {
+      if (o.name && /[._]?00[123](_|$)/.test(o.name)) o.visible = false;
+    });
+  } else if (presetId === 'colt_revolver') {
+    // Hide floating display bullets AND the detached upright cylinder (ORGCYLENDER.003) + its flat extractor star (ORGCYLENDER.002)
+    root.updateMatrixWorld(true);
+    root.traverse(o => {
+      const n = (o.name || '').toLowerCase();
+      if (n.includes('bullet') || /orgcylender[._]?00[23]/.test(n)) { o.visible = false; return; }
+      if (o.isMesh && /cyl/i.test(n)) {
+        const b = new THREE.Box3().setFromObject(o);
+        const sz = b.getSize(new THREE.Vector3());
+        if (sz.y > Math.max(sz.x, sz.z) * 1.02) o.visible = false;
+      }
+    });
+  }
+}
+
+function makePivot(wrap, meshes, pivotWorld) {
+  if (!meshes.length) return null;
+  wrap.updateMatrixWorld(true);
+  const pivot = new THREE.Group();
+  const localPos = wrap.worldToLocal(pivotWorld.clone());
+  pivot.position.copy(localPos);
+  wrap.add(pivot);
+  wrap.updateMatrixWorld(true);
+  for (const m of meshes) pivot.attach(m);
+  return pivot;
+}
+
+function rigGlbRevolver(presetId, wrap) {
+  wrap.updateMatrixWorld(true);
+  const rig = { cylPivot: null, cylBasePos: null, hamPivot: null, trigPivot: null, caps: [] };
+  const cylMeshes = [], hamMeshes = [], trigMeshes = [];
+
+  wrap.traverse(o => {
+    if (!o.isMesh) return;
+    let cur = o;
+    while (cur && cur !== wrap) { if (!cur.visible) return; cur = cur.parent; }
+    const n = (o.name || '').toLowerCase();
+    if (presetId === 'navy_dark') {
+      if (n.startsWith('cylinder_lp') || n.startsWith('nipple') || n.startsWith('cap') || n.startsWith('ballshot')) {
+        cylMeshes.push(o);
+        if (n.startsWith('cap') || n.startsWith('ballshot')) rig.caps.push(o);
+      } else if (n.startsWith('hammer_lp')) {
+        hamMeshes.push(o);
+      } else if (n.startsWith('trigger_lp')) {
+        trigMeshes.push(o);
+      }
+    } else if (presetId === 'colt_revolver') {
+      if (/orgcylender/i.test(n) || /orgcylender/i.test(o.parent?.name || '')) cylMeshes.push(o);
+    } else if (presetId === 'navy_silver') {
+      if (n.includes('kogelhouder') || n.includes('kogels') || n.includes('achterkogel')) {
+        cylMeshes.push(o);
+        if (n.includes('kogels') || n.includes('achterkogel')) rig.caps.push(o);
+      } else if (n.includes('beneden_draaien')) {
+        trigMeshes.push(o);
+      }
+    }
+  });
+
+  if (cylMeshes.length) {
+    const b = new THREE.Box3();
+    cylMeshes.forEach(m => b.expandByObject(m));
+    const c = b.getCenter(new THREE.Vector3());
+    const sz = b.getSize(new THREE.Vector3());
+    rig.cylPivot = makePivot(wrap, cylMeshes, c);
+    if (rig.cylPivot) {
+      rig.cylBasePos = rig.cylPivot.position.clone();
+      // Convert world Box3 size into wrap's local space (gunBody has scale 1.32!)
+      const lsz = sz.clone().divideScalar(1.32);
+      const rad = Math.min(lsz.y, lsz.z) * 0.285;
+      const rearX = -(lsz.x * 0.49);
+      rig.bulletRestX = rearX;
+      rig.bullets = [];
+      rig.chHits = [];
+      // For 1851 Colt Navy (percussion cap-and-ball), use its REAL 6 Cap1_LP..Cap6_LP percussion caps instead of modern brass cartridges!
+      if (presetId === 'navy_dark') {
+        const capList = [];
+        rig.cylPivot.traverse(o => {
+          if (o.isMesh && /^cap([1-6])_lp/i.test(o.name)) {
+            const m = o.name.match(/^cap([1-6])_lp/i);
+            capList[+m[1] - 1] = o;
+          }
+        });
+        for (let i = 0; i < 6; i++) {
+          const cap = capList[i];
+          if (cap) {
+            cap.userData.restX = cap.position.x;
+            cap.visible = false;
+            rig.bullets.push(cap);
+          } else {
+            rig.bullets.push(null);
+          }
+          const a = i * (Math.PI / 3);
+          const cy = rad * Math.cos(a), cz = rad * Math.sin(a);
+          const h = new THREE.Mesh(
+            new THREE.CircleGeometry(rad * 0.44, 20),
+            new THREE.MeshBasicMaterial({ color: 0xffc060, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+          );
+          h.position.set(rearX - 0.007, cy, cz);
+          h.rotation.y = -Math.PI / 2;
+          h.userData.idx = i;
+          rig.cylPivot.add(h);
+          rig.chHits.push(h);
+        }
+      } else {
+        // Modern cartridge revolvers (colt_revolver / navy_silver): flush brass rims in wrap's TRUE local scale
+        const cRad = rad;
+        const flushX = presetId === 'colt_revolver' ? -(lsz.x * 0.24) : -(lsz.x * 0.485);
+        rig.bulletRestX = flushX;
+        const brassM = new THREE.MeshStandardMaterial({ color: 0xd9ac4a, metalness: 1, roughness: 0.22, envMapIntensity: 1.7 });
+        const primerM = new THREE.MeshStandardMaterial({ color: 0x9a9da4, metalness: 1, roughness: 0.2 });
+        const caseM = new THREE.MeshStandardMaterial({ color: 0xc29338, metalness: 0.95, roughness: 0.3 });
+        for (let i = 0; i < 6; i++) {
+          const a = i * (Math.PI / 3);
+          const cy = cRad * Math.cos(a), cz = cRad * Math.sin(a);
+          const bg = new THREE.Group();
+          bg.position.set(flushX, cy, cz);
+          bg.userData.restX = flushX;
+          // Thin brass rim flush with rear cylinder face, casing seated completely inside the chamber (+X)
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(cRad * 0.34, cRad * 0.34, 0.0022, 20), brassM);
+          rim.rotation.z = Math.PI / 2; rim.position.x = -0.001; bg.add(rim);
+          const pr = new THREE.Mesh(new THREE.CylinderGeometry(cRad * 0.12, cRad * 0.12, 0.0014, 12), primerM);
+          pr.rotation.z = Math.PI / 2; pr.position.x = -0.0022; bg.add(pr);
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(cRad * 0.27, cRad * 0.27, lsz.x * 0.54, 18), caseM);
+          body.rotation.z = Math.PI / 2; body.position.x = lsz.x * 0.27; bg.add(body);
+          bg.visible = false;
+          rig.cylPivot.add(bg);
+          rig.bullets.push(bg);
+          const h = new THREE.Mesh(
+            new THREE.CircleGeometry(cRad * 0.40, 20),
+            new THREE.MeshBasicMaterial({ color: 0xffc060, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+          );
+          h.position.set(flushX - 0.004, cy, cz);
+          h.rotation.y = -Math.PI / 2;
+          h.userData.idx = i;
+          rig.cylPivot.add(h);
+          rig.chHits.push(h);
+        }
+      }
+    }
+  }
+  if (hamMeshes.length) {
+    const b = new THREE.Box3();
+    hamMeshes.forEach(m => b.expandByObject(m));
+    const p = new THREE.Vector3((b.min.x + b.max.x) * 0.5, b.min.y + (b.max.y - b.min.y) * 0.2, (b.min.z + b.max.z) * 0.5);
+    rig.hamPivot = makePivot(wrap, hamMeshes, p);
+  }
+  if (trigMeshes.length) {
+    const b = new THREE.Box3();
+    trigMeshes.forEach(m => b.expandByObject(m));
+    const p = new THREE.Vector3((b.min.x + b.max.x) * 0.5, b.max.y - (b.max.y - b.min.y) * 0.12, (b.min.z + b.max.z) * 0.5);
+    rig.trigPivot = makePivot(wrap, trigMeshes, p);
+  }
+  // Add clickable hammer & trigger interactive hotspots (+ subtle hover rings) on ALL GLB revolvers
+  const makeHotspot = (pos, size, action, label) => {
+    const grp = new THREE.Group();
+    grp.position.copy(pos);
+    const boxM = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), new THREE.MeshBasicMaterial({ visible: false }));
+    boxM.userData.gunAction = action;
+    boxM.userData.tip = label;
+    grp.add(boxM);
+    const ringM = new THREE.Mesh(
+      new THREE.RingGeometry(0.014, 0.019, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffc850, transparent: true, opacity: 0, depthTest: false, side: THREE.DoubleSide })
+    );
+    ringM.rotation.y = Math.PI / 2;
+    grp.add(ringM);
+    wrap.add(grp);
+    return { hit: boxM, ring: ringM };
+  };
+  const hPos = rig.hamPivot ? rig.hamPivot.position.clone().add(new THREE.Vector3(-0.02, 0.03, 0)) : new THREE.Vector3(-0.11, 0.055, 0);
+  const tPos = rig.trigPivot ? rig.trigPivot.position.clone().add(new THREE.Vector3(0, -0.015, 0)) : new THREE.Vector3(-0.04, -0.045, 0);
+  rig.hamHot = makeHotspot(hPos, [0.075, 0.075, 0.06], 'cock', '点击扳下击锤 [R]');
+  rig.trigHot = makeHotspot(tPos, [0.065, 0.065, 0.06], 'pull', '点击扣动扳机 [空格]');
+  return rig;
+}
+
+function visibleBox(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    let cur = o;
+    while (cur && cur !== root) { if (!cur.visible) return; cur = cur.parent; }
+    box.expandByObject(o);
+  });
+  return box;
+}
+
+function applyGlbToGun(gunIdx, url, label = '', presetId = '') {
+  return new Promise((resolve, reject) => {
+    gltfLoader.load(url, gltf => {
+      const g = guns[gunIdx];
+      if (customGunModels[gunIdx]) {
+        g.inner.remove(customGunModels[gunIdx]);
+        customGunModels[gunIdx] = null;
+        customGunRigs[gunIdx] = null;
+      }
+      g.inner.children.forEach(c => {
+        if (c !== g.flashG && c !== g.hamP && c !== g.trigP) c.visible = false;
+      });
+      g.hamP.visible = false;
+      g.trigP.visible = false;
+
+      const wrap = new THREE.Group();
+      const orient = new THREE.Group();
+      const m = gltf.scene;
+      cleanGlbRevolver(presetId, m);
+      m.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          if (o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach(mt => {
+              mt.side = THREE.DoubleSide;
+              if ('envMapIntensity' in mt) mt.envMapIntensity = 1.65;
+            });
+          }
+        }
+      });
+      const box = visibleBox(m);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+      const sc = 0.48 / maxDim;
+      m.scale.setScalar(sc);
+      m.position.copy(center).multiplyScalar(-sc);
+
+      // Rotate inner orient group so wrap's own local axes are ALWAYS +X barrel forward, +Y up, +Z right!
+      if (size.z > size.x * 1.15) orient.rotation.y = Math.PI / 2;
+      const preset = GUN_PRESETS.find(p => p.id === presetId);
+      if (preset && preset.rotY) orient.rotation.y += preset.rotY;
+      orient.add(m);
+      wrap.add(orient);
+      wrap.position.set(0.08, 0, 0);
+      g.inner.add(wrap);
+      // Now wrap's local space is guaranteed +X forward, +Y up, +Z right for ALL models!
+      customGunRigs[gunIdx] = rigGlbRevolver(presetId, wrap);
+      customGunModels[gunIdx] = wrap;
+      if (INS.on && INS.gunIdx === gunIdx) {
+        refreshInspectUI();
+        if (label) $('inspectTitle').textContent = `检视${gunIdx === 0 ? '玩家' : '恶魔'}枪：${label} · 拖拽 360° 旋转 · 滚轮缩放`;
+      }
+      resolve(wrap);
+    }, undefined, reject);
+  });
+}
+
+function resetGunToBuiltin(gunIdx) {
+  const g = guns[gunIdx];
+  if (customGunModels[gunIdx]) {
+    g.inner.remove(customGunModels[gunIdx]);
+    customGunModels[gunIdx] = null;
+    customGunRigs[gunIdx] = null;
+  }
+  g.inner.children.forEach(c => (c.visible = true));
+  g.hamP.visible = true;
+  g.trigP.visible = true;
+}
+
+function loadGunPreset(gunIdx, idx) {
+  gunPresetIdx[gunIdx] = idx;
+  const p = GUN_PRESETS[idx];
+  if (!p.url) {
+    resetGunToBuiltin(gunIdx);
+    if (INS.on && INS.gunIdx === gunIdx) refreshInspectUI();
+    return Promise.resolve();
+  }
+  if (INS.on && INS.gunIdx === gunIdx) $('inspectTitle').textContent = `正在加载 ${p.name}……`;
+  return applyGlbToGun(gunIdx, p.url, p.name, p.id).catch(err => {
+    console.warn('GLB load failed, falling back to builtin:', err);
+    resetGunToBuiltin(gunIdx);
+  });
+}
+
+// Auto-load Player & Dealer GLB revolvers + Buckshot Roulette Dealer on startup
+loadGunPreset(0, 0);
+loadGunPreset(1, 1);
+
+let customDealerLoaded = false;
+gltfLoader.load('./assets/dealer.glb', gltf => {
+  customDealerLoaded = true;
+  // Hide procedural dealer meshes but keep headG & eyes reference for hit/blood position
+  B.children.forEach(c => { if (c !== headG) c.visible = false; });
+  headG.children.forEach(c => { c.visible = false; });
+  const m = gltf.scene;
+  // Hide floating BuckshotProps (shotgun shells, handcuffs, knife) and strip giant black backdrop quad from TheDealer mesh
+  m.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material && /buckshotprops/i.test(o.material.name || '')) { o.visible = false; return; }
+    const geo = o.geometry;
+    const pos = geo && geo.attributes && geo.attributes.position;
+    if (pos) {
+      const idx = geo.index;
+      const keep = [];
+      const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
+      const triCount = idx ? idx.count / 3 : pos.count / 3;
+      for (let t = 0; t < triCount; t++) {
+        const a = idx ? idx.getX(t * 3) : t * 3;
+        const b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+        const c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        v0.fromBufferAttribute(pos, a); v1.fromBufferAttribute(pos, b); v2.fromBufferAttribute(pos, c);
+        const maxEdge = Math.max(v0.distanceTo(v1), v1.distanceTo(v2), v2.distanceTo(v0));
+        // Strip giant black backdrop quad (maxEdge >= 3.5) AND duplicate rear skull/head (avgY > 0.2 in dealer.glb local space)
+        const avgY = (v0.y + v1.y + v2.y) / 3;
+        if (maxEdge < 3.5 && avgY <= 0.2) keep.push(a, b, c);
+      }
+      if (keep.length > 0 && keep.length < triCount * 3) {
+        geo.setIndex(keep);
+        geo.computeBoundingBox();
+        geo.computeBoundingSphere();
+      }
+    }
+  });
+  const box = visibleBox(m);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const sc = 1.18 / Math.max(size.y, 0.001);
+  m.scale.setScalar(sc);
+  // Position seated cleanly across the table facing +Z toward the player
+  m.position.set(-center.x * sc, 1.0 - box.min.y * sc, -center.z * sc + 0.16);
+  m.traverse(o => {
+    if (o.isMesh && o.visible) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  B.add(m);
+  eyes.forEach(e => { e.visible = false; });
+  eyeLight.intensity = 0;
+  hatG.visible = false;
+  // Sync HEADS[1] & headG to Buckshot Roulette Dealer's true head position
+  const dHeadY = 1.66;
+  HEADS[1].set(0, dHeadY, -1.28);
+  headG.position.set(0, dHeadY, 0.16);
+  const dLight = new THREE.PointLight(0xffcfb0, 2.2, 2.6);
+  dLight.position.set(0, 1.88, 0.8);
+  B.add(dLight);
+}, undefined, () => {});
+
+function saveGunState(idx) {
+  const g = guns[idx];
+  return {
+    visible: g.root.visible,
+    pos: g.tPos.clone(),
+    q: g.tQ.clone(),
+    cylOut: g.cylOut,
+    hamT: g.hamT,
+    trigT: g.trigT,
+    bullets: g.bullets.map(b => b.visible)
+  };
+}
+
+function restoreGunState(idx, st) {
+  const g = guns[idx];
+  g.root.visible = st.visible;
+  g.tPos.copy(st.pos);
+  g.tQ.copy(st.q);
+  g.cylOut = st.cylOut;
+  g.hamT = st.hamT;
+  g.trigT = st.trigT;
+  g.bullets.forEach((b, i) => (b.visible = st.bullets[i]));
+}
+
+function refreshInspectUI() {
+  const g = guns[INS.gunIdx];
+  const isCustom = !!customGunModels[INS.gunIdx];
+  const rig = customGunRigs[INS.gunIdx];
+  const p = GUN_PRESETS[gunPresetIdx[INS.gunIdx]];
+  $('iAmmo').disabled = !INS.fromMenu || (isCustom && !(rig && ((rig.caps && rig.caps.length) || (rig.bullets && rig.bullets.length))));
+  $('iFire').disabled = !INS.fromMenu || (isCustom && !(rig && (rig.hamPivot || rig.trigPivot)));
+  $('iSpin').disabled = !INS.fromMenu || (isCustom && !(rig && rig.cylPivot));
+  $('iCyl').disabled = !INS.fromMenu || (isCustom && !(rig && rig.cylPivot));
+  $('iSkin').disabled = !INS.fromMenu;
+  $('iFlip').disabled = !isCustom;
+  $('iFire').textContent = g.hamT > 0.5 ? '扣动扳机（空击）' : '扳下击锤';
+  $('iSkin').textContent = INS.gunIdx === 0 ? '当前：玩家枪' : '当前：恶魔枪';
+  $('iModel').textContent = `切换模型：${p.name}`;
+  $('inspectTitle').textContent = INS.fromMenu
+    ? `检视${INS.gunIdx === 0 ? '玩家' : '恶魔'}枪（${p.name}）· 左键拖拽 360° 旋转 · 滚轮缩放`
+    : '战局中检视左轮 · 左键拖拽旋转 · 滚轮缩放（无法偷看子弹）';
+}
+
+function enterInspect(fromMenu = false) {
+  if (INS.on || S.busy) return;
+  if (!fromMenu && isAI(S.shooter) && (S.phase === 'turn' || S.phase === 'punish')) return;
+  INS.on = true;
+  INS.fromMenu = fromMenu;
+  INS.gunIdx = fromMenu ? 0 : S.activeGun;
+  INS.yaw = 0.35; INS.pitch = 0.12; INS.dist = 0.56; INS.ammoShown = false; INS.drag = false;
+  INS.savedGuns = [saveGunState(0), saveGunState(1)];
+  INS.savedPanels = {
+    menu: $('menu').style.display,
+    load: $('loadPanel').style.display,
+    turn: $('turnPanel').style.display,
+    card: $('cardPanel').style.display,
+    info: $('info').style.display
+  };
+  $('menu').style.display = 'none';
+  $('loadPanel').style.display = 'none';
+  $('turnPanel').style.display = 'none';
+  $('cardPanel').style.display = 'none';
+  $('msg').style.opacity = 0;
+  $('inspectPanel').style.display = 'block';
+  $('inspectBtn').style.display = 'none';
+
+  guns[INS.gunIdx].root.visible = true;
+  guns[1 - INS.gunIdx].root.visible = false;
+  updateInspectPose(true);
+  refreshInspectUI();
+  inspectLight.intensity = 4.8;
+}
+
+function exitInspect() {
+  if (!INS.on) return;
+  INS.on = false;
+  INS.drag = false;
+  $('inspectPanel').style.display = 'none';
+  inspectLight.intensity = 0;
+  if (INS.savedGuns.length === 2) {
+    restoreGunState(0, INS.savedGuns[0]);
+    restoreGunState(1, INS.savedGuns[1]);
+  }
+  $('menu').style.display = INS.savedPanels.menu;
+  $('loadPanel').style.display = INS.savedPanels.load;
+  $('turnPanel').style.display = INS.savedPanels.turn;
+  $('cardPanel').style.display = INS.savedPanels.card;
+  $('info').style.display = INS.savedPanels.info;
+  cv.style.cursor = 'default';
+  hud();
+}
+
+function updateInspectPose(snapNow = false) {
+  const pos = CAM_POS.clone().addScaledVector(CAM_DIR, INS.dist);
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(INS.pitch, INS.yaw, 0, 'YXZ'));
+  const g = guns[INS.gunIdx];
+  g.tPos.copy(pos);
+  g.tQ.copy(q);
+  if (snapNow) g.snap();
+}
+
+$('mInspect').onclick = () => { ac(); enterInspect(true); };
+$('inspectBtn').onclick = () => enterInspect(false);
+$('iExit').onclick = exitInspect;
+$('iCyl').onclick = () => {
+  if (!INS.on || !INS.fromMenu) return;
+  const g = guns[INS.gunIdx];
+  if (customGunModels[INS.gunIdx] && !customGunRigs[INS.gunIdx]?.cylPivot) return;
+  g.cylOut = g.cylOut > 0.5 ? 0 : 1;
+  g.cylOut ? SFX.load() : SFX.close();
+};
+$('iAmmo').onclick = () => {
+  if (!INS.on || !INS.fromMenu) return;
+  const g = guns[INS.gunIdx];
+  const rig = customGunRigs[INS.gunIdx];
+  INS.ammoShown = !INS.ammoShown;
+  if (customGunModels[INS.gunIdx]) {
+    if (rig && rig.bullets && rig.bullets.length) {
+      if (INS.ammoShown && g.cylOut < 0.5) g.cylOut = 1;
+      for (let i = 0; i < 6; i++) setBulletVisual(INS.gunIdx, i, INS.ammoShown, true);
+    }
+    if (rig && rig.caps && rig.caps.length) rig.caps.forEach(c => (c.visible = INS.ammoShown));
+  } else {
+    if (INS.ammoShown && g.cylOut < 0.5) g.cylOut = 1;
+    for (let i = 0; i < 6; i++) setBulletVisual(INS.gunIdx, i, INS.ammoShown, true);
+  }
+  SFX.load();
+};
+$('iSpin').onclick = () => {
+  if (!INS.on || !INS.fromMenu) return;
+  const g = guns[INS.gunIdx];
+  if (customGunModels[INS.gunIdx] && !customGunRigs[INS.gunIdx]?.cylPivot) return;
+  g.cylRate = 2.4;
+  g.cylTarget -= (12 + Math.floor(Math.random() * 12)) * Math.PI / 3;
+  SFX.spin();
+  setTimeout(() => (g.cylRate = 14), 1500);
+};
+$('iFire').onclick = async () => {
+  if (!INS.on || !INS.fromMenu) return;
+  const g = guns[INS.gunIdx];
+  if (customGunModels[INS.gunIdx] && !customGunRigs[INS.gunIdx]?.hamPivot && !customGunRigs[INS.gunIdx]?.trigPivot) return;
+  if (g.hamT < 0.5) {
+    g.hamT = 1; g.cylTarget -= Math.PI / 3; SFX.cock();
+    refreshInspectUI();
+  } else {
+    g.trigT = 1; await wait(70); g.hamT = 0; SFX.click();
+    refreshInspectUI();
+    await wait(180); g.trigT = 0;
+  }
+};
+$('iSkin').onclick = () => {
+  if (!INS.on || !INS.fromMenu) return;
+  guns[INS.gunIdx].root.visible = false;
+  INS.gunIdx = 1 - INS.gunIdx;
+  guns[INS.gunIdx].root.visible = true;
+  updateInspectPose(true);
+  refreshInspectUI();
+  SFX.cock();
+};
+$('iModel').onclick = () => {
+  if (!INS.on) return;
+  const next = (gunPresetIdx[INS.gunIdx] + 1) % GUN_PRESETS.length;
+  loadGunPreset(INS.gunIdx, next).then(refreshInspectUI);
+  SFX.cock();
+};
+$('iFlip').onclick = () => {
+  const m = customGunModels[INS.gunIdx];
+  if (!m) return;
+  m.rotation.y += Math.PI / 2;
+  SFX.click();
+};
+$('iGlb').onclick = () => $('glbInput').click();
+$('glbInput').onchange = e => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  applyGlbToGun(INS.gunIdx, url, f.name)
+    .then(() => { URL.revokeObjectURL(url); refreshInspectUI(); })
+    .catch(err => { URL.revokeObjectURL(url); alert('加载 .glb 失败：' + (err?.message || err)); });
+  e.target.value = '';
+};
+
+// ================= input =================
+function returnMenu(){
+  if(INS.on)exitInspect();
+  $('over').style.display='none';$('loadPanel').style.display='none';$('turnPanel').style.display='none';$('cardPanel').style.display='none';
+  $('info').style.display='none';$('msg').style.opacity=0;$('menu').style.display='flex';
+  S.phase='menu';resetDealer();playerDead=0;hurt=0;tension=0;tensionTarget=0;$('black').style.opacity=0;
+  cardTable.clear();cardTable.setDeckVisible(false);guns[1].root.visible=false;poseGunIdle(0);hud();
+}
+$('mAI').onclick=()=>{ac();startGame('ai');};
+$('mPvP').onclick=()=>{ac();startGame('pvp');};
+$('mBJ').onclick=()=>{ac();startGame('bj');};
+$('mHoldem').onclick=()=>{ac();startGame('holdem');};
+$('again').onclick=()=>startGame(S.mode);
+$('toMenu').onclick=returnMenu;
+$('menuBtn').onclick=returnMenu;
+$('spinBtn').onclick=doSpin;$('cockBtn').onclick=cock;$('fireBtn').onclick=pull;
+const human=()=>!isAI(S.shooter);
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='escape'&&INS.on){exitInspect();return;}
+  if(k==='f'&&(INS.on||(S.phase!=='menu'&&S.phase!=='over'&&!S.busy))){INS.on?exitInspect():enterInspect(false);return;}
+  if(INS.on||(S.phase!=='turn'&&S.phase!=='punish')||!human())return;
+  if(S.phase==='turn'&&(k==='a'||k==='arrowleft'))setTarget(0);
+  else if(S.phase==='turn'&&(k==='d'||k==='arrowright'))setTarget(1);
+  else if(k==='r')cock();
+  else if(k===' '){e.preventDefault();pull();}
+});
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let hover=null;
+function mouthCigPose() {
+  // Cigarette held in player's mouth at lower-left first-person view, pointing forward-slightly-right
+  return {
+    pos: new THREE.Vector3(CAM_POS.x - 0.085, CAM_POS.y - 0.105, CAM_POS.z - 0.16),
+    rot: new THREE.Euler(0.18, Math.PI * 0.42, -0.08)
+  };
+}
+
+async function usePlayerProp(act) {
+  if (S.phase === 'menu' || S.phase === 'over') return;
+  if (act === 'takeCig') {
+    if (pProps.cigState !== 'none') {
+      if (pProps.cigState === 'inMouth') say('烟已经叼在嘴里了', '点击桌上的打火机点燃', 1500);
+      return;
+    }
+    pProps.cigState = 'busy';
+    pProps.cigG.visible = true;
+    pProps.cShaft.scale.y = 1;
+    pProps.cShaft.position.x = 0.0375;
+    pProps.cEmber.position.x = 0.075;
+    pProps.cEmber.visible = false;
+    pProps.cLight.intensity = 0;
+    SFX.card();
+    const startP = pProps.packPos.clone().add(new THREE.Vector3(0, 0.03, 0));
+    const end = mouthCigPose();
+    await tween(0.65, k => {
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      pProps.cigG.position.lerpVectors(startP, end.pos, e);
+      pProps.cigG.position.y += Math.sin(k * Math.PI) * 0.06;
+      pProps.cigG.rotation.set(end.rot.x * e, end.rot.y * e, end.rot.z * e);
+    });
+    pProps.cigState = 'inMouth';
+    say('从烟盒拿出一根烟叼在嘴里', '点击打火机点燃', 2000);
+  } else if (act === 'lightCig') {
+    if (pProps.lighterBusy) return;
+    if (pProps.cigState !== 'inMouth') {
+      // Independent lighter action: flick open briefly without auto-taking a cigarette
+      SFX.lighter();
+      pProps.lighterOpen = 0.9;
+      if (pProps.cigState === 'none') say('还没拿烟', '先点击烟盒拿一根烟叼在嘴里', 1600);
+      else if (pProps.cigState === 'lit') say('烟已经点着了', '', 1200);
+      return;
+    }
+    pProps.lighterBusy = true;
+    const tipPos = new THREE.Vector3();
+    pProps.cEmber.getWorldPosition(tipPos);
+    const lightTarget = tipPos.clone().add(new THREE.Vector3(0.015, -0.055, 0.01));
+    const restP = pProps.lighterRest.clone();
+    // 1) Lift lighter up to the cigarette tip in mouth
+    await tween(0.45, k => {
+      const e = 1 - Math.pow(1 - k, 3);
+      pProps.lighterG.position.lerpVectors(restP, lightTarget, e);
+      pProps.lighterG.rotation.set(0.2 * e, -0.35 + 0.6 * e, 0.15 * e);
+    });
+    // 2) Flick lid open & ignite flame
+    SFX.lighter();
+    pProps.lighterOpen = 1.2;
+    await wait(550);
+    pProps.cEmber.visible = true;
+    pProps.cigLife = pProps.cigMax;
+    pProps.autoPuffT = 5 + Math.random();
+    pProps.cigState = 'lit';
+    SFX.exhale();
+    pProps.cEmber.getWorldPosition(tipPos);
+    puff(tipPos, new THREE.Vector3(0.06, 0.18, -0.4), 6);
+    say('点燃了香烟', '每 5~6 秒自动抽一口，燃尽后自动丢弃', 2200);
+    await wait(450);
+    // 3) Close & return lighter to table
+    await tween(0.45, k => {
+      const e = k * k;
+      pProps.lighterG.position.lerpVectors(lightTarget, restP, e);
+      pProps.lighterG.rotation.set(0.2 * (1 - e), -0.35 + 0.6 * (1 - e), 0.15 * (1 - e));
+    });
+    pProps.lighterBusy = false;
+  } else if (act === 'pour') {
+    if (pProps.drinkBusy) return;
+    if (pProps.drinkLevel >= 0.85) {
+      say('酒杯已经满啦', '点击酒杯一饮而尽', 1500);
+      return;
+    }
+    pProps.drinkBusy = true;
+    const bot = pProps.pBot, restP = pProps.botRest.clone();
+    const tiltZ = 1.24;
+    // Place bottle so its tilted mouth (local y=0.23) hovers cleanly above the glass center
+    const pourP = new THREE.Vector3(
+      pProps.cupRest.x + 0.23 * Math.sin(tiltZ),
+      TABLE_Y + 0.20 - 0.23 * Math.cos(tiltZ),
+      pProps.cupRest.z
+    );
+    pProps.pbC.visible = false;
+    // 1) Lift bottle above glass
+    await tween(0.38, k => {
+      const e = 1 - Math.pow(1 - k, 3);
+      bot.position.lerpVectors(restP, pourP, e);
+      bot.rotation.z = e * tiltZ;
+    });
+    // 2) Pour amber whiskey stream directly from tilted bottle mouth down into glass
+    SFX.pour();
+    const mouthLocal = new THREE.Vector3(0, 0.228, 0);
+    bot.updateMatrixWorld(true);
+    const mouthW = mouthLocal.clone().applyMatrix4(bot.matrixWorld);
+    pProps.pStream.visible = true;
+    const startL = pProps.drinkLevel;
+    pProps.pLiq.visible = true;
+    await tween(0.75, k => {
+      const lv = startL + (1 - startL) * k;
+      pProps.pLiq.scale.y = Math.max(0.04, lv);
+      pProps.pLiq.position.y = 0.008 + 0.026 * pProps.pLiq.scale.y;
+      const topY = mouthW.y;
+      const botY = TABLE_Y + 0.015 + 0.05 * lv;
+      const len = Math.max(0.02, topY - botY);
+      pProps.pStream.scale.set(1, len, 1);
+      pProps.pStream.position.set(mouthW.x, botY + len * 0.5, mouthW.z);
+    });
+    pProps.pStream.visible = false;
+    pProps.drinkLevel = 1;
+    // 3) Return bottle to table
+    await tween(0.38, k => {
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      bot.position.lerpVectors(pourP, restP, e);
+      bot.rotation.z = tiltZ * (1 - e);
+    });
+    pProps.pbC.visible = true;
+    say('倒满了一杯威士忌', '点击酒杯一饮而尽', 1500);
+    pProps.drinkBusy = false;
+  } else if (act === 'drink') {
+    if (pProps.drinkBusy) return;
+    if (pProps.drinkLevel < 0.2) {
+      say('杯子是空的', '先点击旁边的酒瓶倒酒', 1600);
+      return;
+    }
+    pProps.drinkBusy = true;
+    const cup = pProps.pCupG;
+    const restP = pProps.cupRest.clone();
+    const mouthP = new THREE.Vector3(CAM_POS.x + 0.04, CAM_POS.y - 0.085, CAM_POS.z - 0.19);
+    // 1) Lift glass to mouth
+    await tween(0.42, k => {
+      const e = 1 - Math.pow(1 - k, 3);
+      cup.position.lerpVectors(restP, mouthP, e);
+      cup.rotation.set(0.25 * e, 0, 0.12 * e);
+    });
+    // 2) Tilt head back & chug entire glass (一饮而尽)
+    SFX.drink();
+    await tween(0.75, k => {
+      const e = Math.sin(k * Math.PI);
+      pProps.drinkTilt = e;
+      cup.position.set(mouthP.x, mouthP.y + e * 0.035, mouthP.z + e * 0.02);
+      cup.rotation.set(0.25 + e * 1.15, 0, 0.12 + e * 0.2);
+      const liq = Math.max(0.01, (1 - k) * pProps.drinkLevel);
+      pProps.pLiq.scale.y = liq;
+      pProps.pLiq.position.y = 0.008 + 0.026 * liq;
+    });
+    pProps.drinkTilt = 0;
+    pProps.drinkLevel = 0;
+    pProps.pLiq.visible = false;
+    // 3) Set empty glass back on table (stays empty until you click the bottle to pour!)
+    await tween(0.4, k => {
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      cup.position.lerpVectors(mouthP, restP, e);
+      cup.rotation.set(0.25 * (1 - e), 0, 0.12 * (1 - e));
+    });
+    const now = performance.now();
+    pProps.drinkTimes = pProps.drinkTimes.filter(ts => now - ts < 35000);
+    pProps.drinkTimes.push(now);
+    if (pProps.drinkTimes.length >= 3) {
+      pProps.drunkT = 22;
+      say('醉酒状态！', '画面泛白模糊 · 无视紧张感（秒开枪）', 2400);
+    } else {
+      say(`一饮而尽 (${pProps.drinkTimes.length}/3)`, '杯空了 · 点酒瓶可再倒一杯', 1700);
+    }
+    pProps.drinkBusy = false;
+  }
+}
+
+function pick(e){
+  if(INS.on)return null;
+  mp.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mp,camera);
+  const g=guns[S.activeGun];
+  const rig=customGunRigs[S.activeGun];
+  let list=[];
+  if(S.phase!=='menu'&&S.phase!=='over')list.push(...pProps.hits);
+  if(S.phase==='load'&&!isAI(S.loader)){
+    list.unshift(...((customGunModels[0]&&rig&&rig.chHits)?rig.chHits:guns[0].chHits));
+  }else if((S.phase==='turn'||S.phase==='punish')&&human()&&!S.busy){
+    if(customGunModels[S.activeGun]&&rig&&rig.hamHot&&rig.trigHot){
+      list.unshift(rig.hamHot.hit,rig.trigHot.hit);
+    }else{
+      g.hamHit.userData.gunAction='cock';g.hamHit.userData.tip='点击扳下击锤 [R]';
+      g.trigHit.userData.gunAction='pull';g.trigHit.userData.tip='点击扣动扳机 [空格]';
+      list.unshift(g.hamHit,g.trigHit);
+    }
+    if(S.phase==='turn'&&!isCardMode())list.unshift(...tablePlaques.map(p=>p.hit));
+  }
+  return ray.intersectObjects(list,false)[0]?.object||null;
+}
+cv.addEventListener('pointermove',e=>{
+  if(INS.on&&INS.drag){INS.yaw+=(e.clientX-INS.lx)*.008;INS.pitch=Math.max(-1.3,Math.min(1.3,INS.pitch+(e.clientY-INS.ly)*.008));INS.lx=e.clientX;INS.ly=e.clientY;return;}
+  hover=pick(e);cv.style.cursor=INS.on?'grab':(hover?'pointer':'default');
+  const tip=$('hoverTip');
+  if(hover&&hover.userData.tip){
+    tip.textContent=hover.userData.tip;tip.style.display='block';
+    tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-28)+'px';
+  }else tip.style.display='none';
+});
+cv.addEventListener('pointerdown',e=>{
+  if(INS.on){INS.drag=true;INS.lx=e.clientX;INS.ly=e.clientY;cv.style.cursor='grabbing';return;}
+  const o=pick(e);if(!o)return;
+  if(o.userData.propAction){usePlayerProp(o.userData.propAction);}
+  else if(o.userData.targetBtn!==undefined){setTarget(o.userData.targetBtn);SFX.click();}
+  else if(o.userData.idx!==undefined)toggleCh(o.userData.idx);
+  else if(o.userData.gunAction==='cock')cock();
+  else if(o.userData.gunAction==='pull')pull();
+});
+addEventListener('pointerup',()=>{if(INS.drag){INS.drag=false;cv.style.cursor=INS.on?'grab':'default';}});
+cv.addEventListener('wheel',e=>{if(!INS.on)return;e.preventDefault();INS.dist=Math.max(.32,Math.min(.95,INS.dist+e.deltaY*.00045));},{passive:false});
+
+// ================= loop =================
+const clock=new THREE.Clock();let flick=0;const tmp=new THREE.Vector3();
+function damp(cur,target,rate,dt){return cur+(target-cur)*(1-Math.exp(-dt*rate));}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(k);if(k>=1){tweens.splice(i,1);w.r();}}
+  tension=damp(tension,tensionTarget,tensionTarget>tension?1.5:1.6,dt);
+  const j=tension*tension*.0065;
+  guns[0].jitter=S.activeGun===0?j:0;
+  guns[1].jitter=S.activeGun===1?j:0;
+  if(INS.on){updateInspectPose();guns[INS.gunIdx].root.quaternion.slerp(guns[INS.gunIdx].tQ,1-Math.exp(-dt*18));}
+  guns[0].update(dt,t);
+  if(guns[1].root.visible)guns[1].update(dt,t);
+  // Highlight chamber hover rings & hammer/trigger interactive hotspots
+  guns[0].chHits.forEach(h=>h.material.opacity=h===hover?.45:0);
+  if(customGunRigs[0]?.chHits)customGunRigs[0].chHits.forEach(h=>h.material.opacity=h===hover?.5:0);
+  for(let i=0;i<2;i++){
+    const rig=customGunRigs[i];
+    if(!rig||!rig.hamHot||!rig.trigHot)continue;
+    const activeTurn=(S.phase==='turn'||S.phase==='punish')&&human()&&!S.busy&&!INS.on&&S.activeGun===i;
+    rig.hamHot.ring.material.opacity=!activeTurn?0:(hover===rig.hamHot.hit?.85:(!S.cocked?.22:0));
+    rig.trigHot.ring.material.opacity=!activeTurn?0:(hover===rig.trigHot.hit?.85:(S.cocked?.22:0));
+    rig.hamHot.ring.lookAt(camera.position);
+    rig.trigHot.ring.lookAt(camera.position);
+  }
+  // Subtle glow on hovered/selected on-table target markings
+  tablePlaques.forEach(p=>{
+    if(!p.group.visible)return;
+    const isHov=hover===p.hit, isSel=S.target===p.targetVal;
+    p.glowMat.opacity=damp(p.glowMat.opacity,isHov?.55:isSel?.32:0,12,dt);
+  });
+  // Drive rigged GLB cylinder, hammer & trigger animations in unified +X-forward wrap space
+  for(let i=0;i<2;i++){
+    const rig=customGunRigs[i],g=guns[i];
+    if(!rig)continue;
+    if(rig.cylPivot){
+      rig.cylPivot.rotation.x=g.cyl.rotation.x;
+      if(rig.cylBasePos){
+        rig.cylPivot.position.z=damp(rig.cylPivot.position.z,rig.cylBasePos.z+g.cylOut*.075,8,dt);
+      }
+    }
+    if(rig.hamPivot)rig.hamPivot.rotation.z=g.hamP.rotation.z*0.75;
+    if(rig.trigPivot)rig.trigPivot.rotation.z=g.trigP.rotation.z*0.75;
+  }
+  // Flickering wall sconces
+  if(window._sconces){
+    for(const sc of window._sconces){
+      const fl=2.8+Math.sin(t*7.3+sc.phase)*.35+Math.sin(t*19+sc.phase)*.2;
+      sc.pl.intensity=fl*(1-tension*.3);
+      sc.flame.scale.y=.9+Math.sin(t*13+sc.phase)*.18;
+    }
+  }
+  guns[0].chHits.forEach(h=>h.material.opacity=h===hover?.45:0);
+  cardTable.update(dt);
+  // flash light
+  flashLight.intensity=Math.max(guns[0].flashT,guns[1].flashT)*120;
+  rim.intensity=damp(rim.intensity,3,3,dt);
+  // smoke
+  for(const p of smokes){if(p.life<=0)continue;p.life-=dt;const a=1-p.life/p.max;p.s.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*2));p.v.y+=dt*.05;
+    p.s.scale.setScalar(.05+a*.45);p.s.material.opacity=Math.max(0,(a<.1?a*5:.5)*(1-a));if(p.life<=0)p.s.visible=false;}
+  // blood
+  for(const d of drops){if(!d.on)continue;d.v.y-=9.8*dt;d.m.position.addScaledVector(d.v,dt);
+    const onT=Math.abs(d.m.position.x)<1.1&&Math.abs(d.m.position.z)<.9;const fy=onT?TABLE_Y+.003:.003;
+    if(d.m.position.y<=fy&&d.v.y<0){d.m.position.y=fy;d.on=false;d.m.scale.set(1.6+Math.random(),.15,1.6+Math.random());}}
+  // hat
+  if(hatFlying){hatFlying.v.y-=9.8*dt;hatG.position.addScaledVector(hatFlying.v,dt);hatG.rotation.x+=hatFlying.w.x*dt;hatG.rotation.z+=hatFlying.w.z*dt;
+    if(hatG.position.y<.05){hatG.position.y=.05;hatFlying.v.set(0,0,0);hatFlying.w.set(0,0,0);}}
+  // dealer
+  dealerHit=damp(dealerHit,0,2.2,dt);
+  const breathe=Math.sin(t*1.3)*.008;
+  if(dealerDead){body.rotation.x=damp(body.rotation.x,.62,2.5,dt);headG.rotation.x=damp(headG.rotation.x,.5,2,dt);headG.rotation.y=damp(headG.rotation.y,.3,2,dt);}
+  else{body.rotation.x=.08-dealerHit*.45+breathe;headG.rotation.x=-dealerHit*1.0+Math.sin(t*.7)*.04;headG.rotation.y=Math.sin(t*.5)*.12+dealerHit*.3;headG.rotation.z=Math.sin(t*.37)*.05;
+    const tn=(S.shooter===1&&tension>.05)?tension:0;body.position.y=.85+tn*.01*Math.sin(t*40);}
+  // lamp
+  flick-=dt;if(flick<0){flick=Math.random()<.04?.08:.3+Math.random()*2;}
+  spot.intensity=(flick<.08&&Math.random()<.5?12:42)*(1-tension*.25);lamp.rotation.z=Math.sin(t*.8)*.03+Math.sin(t*9)*tension*.01;
+  // Player cigarette burning + lighter flame + drunk state update
+  if(pProps.lighterOpen>0){
+    pProps.lighterOpen=Math.max(0,pProps.lighterOpen-dt);
+    const open=pProps.lighterOpen>.2?1:0;
+    pProps.lLidP.rotation.z=damp(pProps.lLidP.rotation.z,open*1.9,14,dt);
+    pProps.lFlame.material.opacity=open?(.85+Math.sin(t*30)*.15):0;
+    pProps.lFlame.scale.y=1+Math.sin(t*22)*.2;
+    pProps.lLight.intensity=open?(2.2+Math.sin(t*26)*.4):0;
+  }else{
+    pProps.lLidP.rotation.z=damp(pProps.lLidP.rotation.z,0,12,dt);
+    pProps.lFlame.material.opacity=0;pProps.lLight.intensity=0;
+  }
+  if(pProps.cigState==='inMouth'||pProps.cigState==='lit'){
+    const mp2=mouthCigPose();
+    pProps.cigG.position.set(mp2.pos.x+Math.sin(t*.8)*.002,mp2.pos.y+Math.sin(t*1.4)*.002,mp2.pos.z);
+    pProps.cigG.rotation.copy(mp2.rot);
+  }
+  if(pProps.cigState==='lit'){
+    pProps.cigLife-=dt;
+    const ratio=Math.max(0,pProps.cigLife/pProps.cigMax);
+    pProps.cShaft.scale.y=Math.max(.02,ratio);
+    pProps.cShaft.position.x=.0375*ratio;
+    pProps.cEmber.position.x=.075*ratio;
+    // Auto-puff every 5-6 seconds
+    pProps.autoPuffT-=dt;
+    if(pProps.autoPuffT<=0){
+      pProps.autoPuffT=5+Math.random();
+      SFX.exhale();
+      pProps.cLight.intensity=1.6;
+      pProps.cEmber.scale.setScalar(1.45);
+      const wp=new THREE.Vector3();pProps.cEmber.getWorldPosition(wp);
+      puff(wp,new THREE.Vector3(.08,.18,-.5),6);
+    }else{
+      pProps.cLight.intensity=damp(pProps.cLight.intensity,.35+Math.sin(t*12)*.1,4,dt);
+      const s=damp(pProps.cEmber.scale.x,1,5,dt);pProps.cEmber.scale.setScalar(s);
+    }
+    pProps.smokeCd-=dt;
+    if(pProps.smokeCd<=0){
+      pProps.smokeCd=.7+Math.random()*.4;
+      const wp=new THREE.Vector3();pProps.cEmber.getWorldPosition(wp);
+      puff(wp,new THREE.Vector3(0,.22,-.08),1);
+    }
+    if(pProps.cigLife<=0){
+      pProps.cigState='busy';pProps.cLight.intensity=0;pProps.cEmber.visible=false;
+      const startP=pProps.cigG.position.clone(), endP=pProps.ashPos.clone();
+      tween(.55,k=>{
+        pProps.cigG.position.lerpVectors(startP,endP,k);
+        pProps.cigG.position.y+=Math.sin(k*Math.PI)*.09;
+        pProps.cigG.rotation.z+=dt*8;
+      }).then(()=>{pProps.cigG.visible=false;pProps.cigState='none';});
+    }
+  }
+  if(pProps.drunkT>0){
+    pProps.drunkT=Math.max(0,pProps.drunkT-dt);
+    $('drunkBadge').style.display='block';
+    $('drunkBadge').textContent=`醉酒状态 · 无视恐惧（秒开枪） ${Math.ceil(pProps.drunkT)}s`;
+  }else{
+    $('drunkBadge').style.display='none';
+  }
+  const drunkAmt=Math.min(1,pProps.drunkT/4);
+  // camera
+  shake=damp(shake,0,6,dt);fovPunch=damp(fovPunch,0,5,dt);hurt=damp(hurt,0,.45,dt);camKick=damp(camKick,0,2.5,dt);
+  const ts=tension*tension*.004;
+  let roll=camKick*.28+Math.sin(t*.9)*hurt*.05+Math.sin(t*1.1)*drunkAmt*.045;
+  camera.position.set(CAM_POS.x+(Math.random()-.5)*(shake+ts)+Math.sin(t*.4)*.01+Math.sin(t*1.7)*hurt*.04+Math.sin(t*.8)*drunkAmt*.035,
+                      CAM_POS.y+(Math.random()-.5)*(shake+ts)+Math.sin(t*.6)*.006-camKick*.12+Math.cos(t*1.3)*drunkAmt*.02,CAM_POS.z+camKick*.25);
+  tmp.copy(CAM_LOOK);tmp.y+=camKick*.6+pProps.drinkTilt*1.35;
+  if(playerDead){
+    playerDead=Math.min(1,playerDead+dt*.42);
+    // Smooth cubic ease-in-out slump onto the table edge with subtle thud bounce
+    const p=playerDead;
+    const e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    const bounce=p>.78?Math.sin((p-.78)/.22*Math.PI)*.035*(1-p)/.22:0;
+    camera.position.set(
+      THREE.MathUtils.lerp(CAM_POS.x, -.32, e),
+      THREE.MathUtils.lerp(CAM_POS.y, 1.14, e) + bounce,
+      THREE.MathUtils.lerp(CAM_POS.z, 1.18, e)
+    );
+    tmp.set(
+      THREE.MathUtils.lerp(CAM_LOOK.x, -.65, e),
+      THREE.MathUtils.lerp(CAM_LOOK.y, 1.04, e),
+      THREE.MathUtils.lerp(CAM_LOOK.z, -.25, e)
+    );
+    roll=THREE.MathUtils.lerp(roll, 1.12, e);
+    $('black').style.transition='none';
+    $('black').style.opacity=Math.min(.88, Math.max(0,(p-.35)*1.35));
+  }
+  camera.lookAt(tmp);camera.rotateZ(roll);
+  camera.fov=BASE_FOV-12*tension+fovPunch;camera.updateProjectionMatrix();
+  cv.style.transform=`scale(${1-.06*tension})`;
+  $('tvig').style.opacity=Math.min(1,tension*1.1+hurt*.6);
+  $('drunkVig').style.opacity=drunkAmt*.9;
+  const blurPx=hurt*5+drunkAmt*3.2;
+  cv.style.filter=blurPx>.05?`blur(${blurPx.toFixed(2)}px) saturate(${(1-hurt*.9).toFixed(2)}) brightness(${(1-hurt*.3+drunkAmt*.16).toFixed(2)})`:'none';
+  renderer.render(scene,camera);}
+poseGunIdle(0);guns[0].snap();
+hud();loop();
+</script>
+</body>
+</html>
